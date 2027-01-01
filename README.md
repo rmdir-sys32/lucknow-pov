@@ -13,9 +13,12 @@ API + Neon. No framework, no build step.
 
 ## Adding is public
 
-By Alien's choice, **anyone with the link can add places and edit
-their info** (the Edit button on each card: name, category, note,
-address, Maps link, logo) — there is no password and no login.
+By Alien's choice, **anyone with the link can add places, edit
+their info, and delete a card** (the Edit and trash buttons on each
+card: name, category, note, address, Maps link, logo; delete asks for
+confirmation first) — there is no password and no login. The pencil
+toggle next to Sort hides/shows the Edit buttons (per-browser
+preference, `localStorage`).
 Guards against abuse instead:
 
 - Only Google Maps links are accepted (`maps.app.goo.gl`, `goo.gl/maps`,
@@ -24,19 +27,20 @@ Guards against abuse instead:
 - Length caps: category 60, note 1000, name 200 characters.
 - The same Maps link cannot be added twice (409).
 - A honeypot form field silently drops bots that fill it.
-- Per-IP rate limit: 10 adds/edits per hour, 30/day, shared across
-  both. IPs are HMAC-hashed in `lucknow_pov.rate_limits`; raw IPs are
+- Per-IP rate limit: 10 adds/edits/deletes per hour, 30/day, shared
+  across all three. IPs are HMAC-hashed in `lucknow_pov.rate_limits`; raw IPs are
   never stored or returned.
 - Uploaded logos are magic-byte checked (PNG/JPG/WebP/GIF only, no SVG),
   capped at 2 MB server-side, and served with `nosniff` + sandbox CSP.
 
 Residual risk: a determined human (or a botnet under the per-IP limits) can
-still add junk places, edit a place's info, or swap its logo, and there
-is no delete UI yet — cleanup means deleting rows in Neon. If that becomes
-a problem, flipping to password-only adding/editing is a small change:
-check a password field against an env var at the top of the POST/PATCH
-branches in `api/places.js` and add the field back to the forms in
-`index.html`.
+still add junk places, edit a place's info, swap its logo, or delete a
+card — deleting is public like adding/editing, guarded only by the
+confirmation modal, id validation, honeypot, and the shared rate limit.
+If that becomes a problem, flipping to password-only
+adding/editing/deleting is a small change: check a password field
+against an env var at the top of the POST/PATCH/DELETE branches in
+`api/places.js` and add the field back to the forms in `index.html`.
 
 ## How adding works
 
@@ -83,7 +87,15 @@ existing uploaded/pasted logo (`places.image_source` is `upload`/`url`),
 then fetched name/address/photo/coords, then the old values.
 Category and note are never fetched. If the re-fetch fails, nothing is
 saved and the modal says so. A Maps link already used by another place
-is a friendly 409, nothing saved. There is no delete UI.
+is a friendly 409, nothing saved.
+
+## Deleting a place
+
+The trash button on each card opens a confirmation modal naming the
+place; confirming sends `DELETE /api/places` with `{ id }` under the
+same honeypot + rate-limit guards, removes the Neon row, and the card,
+counts, luxury section, map markers, and tour update without a reload.
+On failure the card stays and the modal shows why.
 
 ## Logos: upload, paste, or change later
 
@@ -190,7 +202,7 @@ adding is public (see above).
 
 - `index.html` — page shell (daisyUI 5 + Tailwind 4 CDN, MapLibre CDN)
 - `app.js` — cards, search, category chips, map + pin sync, add form
-- `api/places.js` — GET/POST/PATCH endpoint, guards, rate limit
+- `api/places.js` — GET/POST/PATCH/DELETE endpoint, guards, rate limit
 - `api/image.js` — serves uploaded logo bytes from Neon
 - `lib/maps.js` — Maps URL allowlist, meta/coords extraction, fetching
 - `lib/image.js` — image URL validation, lh3 extraction, upload sniffing

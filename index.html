@@ -83,6 +83,23 @@
   body { font-family: "Inter", ui-sans-system, system-ui, sans-serif; }
   .font-display { font-family: "Fraunces", Georgia, serif; }
   .modal-box { border: 1px solid var(--color-base-300); }
+  /* No visible scrollbars anywhere (scrolling still works). */
+  html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
+  ::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  html, body { overflow-x: clip; }
+  /* Forms fit their modal: no clipped inputs, no horizontal scroll.
+     (fieldset defaults to min-content width and daisyUI .label is
+     nowrap — both pushed inputs past the modal edge.) */
+  .modal-box { width: min(32rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem);
+    box-sizing: border-box; overflow-x: hidden; }
+  .modal-box .fieldset { min-width: 0; width: 100%; }
+  .modal-box input, .modal-box textarea, .modal-box select,
+  .modal-box .input, .modal-box .textarea, .modal-box .file-input {
+    width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+  .modal-box .file-input { flex: 1 1 auto; }
+  .modal-box .label { white-space: normal; overflow-wrap: anywhere; }
+  .modal-box p, .modal-box h3 { overflow-wrap: break-word; }
+  .place-card .card-delete-btn:hover { color: var(--color-error); }
   .maplibregl-ctrl-group { background: #fffaf0; border: 1px solid #d8c096; border-radius: 0.75rem; overflow: hidden; }
   .maplibregl-ctrl-attrib { background: rgb(255 250 240 / 0.85); color: #5b4632; }
 </style>
@@ -695,7 +712,9 @@
     </label>
     <div class="flex flex-wrap items-center gap-2">
       <div id="category-chips" class="flex flex-wrap gap-2" role="group" aria-label="Filter by category"></div>
-      <label class="ml-auto flex items-center gap-2 text-sm">
+      <button id="edit-toggle" class="btn btn-outline btn-sm btn-square ml-auto" type="button"
+              title="Hide edit buttons" aria-label="Hide edit buttons" aria-pressed="true"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>
+      <label class="flex items-center gap-2 text-sm">
         <span class="opacity-60">Sort</span>
         <select id="sort" class="select select-sm bg-base-100" aria-label="Sort places">
           <option value="newest">Newest first</option>
@@ -941,6 +960,21 @@
         <button class="btn btn-primary" type="submit" id="edit-submit"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Save changes</button>
       </div>
     </form>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Close">close</button></form>
+</dialog>
+
+<dialog id="delete-modal" class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box">
+    <h3 class="font-display text-xl font-semibold">Delete this place?</h3>
+    <p class="text-sm opacity-70 mt-1"><span id="delete-place-name" class="font-semibold"></span> will be removed from the directory for everyone. This cannot be undone.</p>
+    <div id="delete-alert" role="alert" class="alert alert-error alert-soft mt-3 hidden">
+      <span id="delete-alert-text"></span>
+    </div>
+    <div class="modal-action">
+      <button class="btn btn-ghost" type="button" id="delete-cancel"><i class="ph ph-x" aria-hidden="true"></i> Cancel</button>
+      <button class="btn btn-error" type="button" id="delete-confirm"><i class="ph ph-trash" aria-hidden="true"></i> Delete</button>
+    </div>
   </div>
   <form method="dialog" class="modal-backdrop"><button aria-label="Close">close</button></form>
 </dialog>

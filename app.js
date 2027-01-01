@@ -126,6 +126,11 @@ export function mapVisibleFromStorage(value) {
   return value !== '0';
 }
 
+/** Edit-button visibility preference: shown unless explicitly hidden ('0'). */
+export function editButtonsVisibleFromStorage(value) {
+  return value !== '0';
+}
+
 
 /**
  * Cafe playlist: real royalty-free tracks by Kevin MacLeod
@@ -614,7 +619,7 @@ function escapeHtml(value) {
 
 const PIN_SVG = `<svg class="h-10 w-10 opacity-30" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`;
 
-function cardHtml(place, { visited = false, selected = false } = {}) {
+function cardHtml(place, { visited = false, selected = false, showEdit = true } = {}) {
   const image = place.image_url
     ? `<img src="${escapeHtml(place.image_url)}" alt="${escapeHtml(place.name)}"
          class="absolute inset-0 h-full w-full object-cover" loading="lazy"
@@ -645,7 +650,8 @@ function cardHtml(place, { visited = false, selected = false } = {}) {
            target="_blank" rel="noopener noreferrer" title="Open in Maps"
            aria-label="Open ${escapeHtml(place.name)} in Google Maps"><i class="ph ph-navigation-arrow" aria-hidden="true"></i></a>
         ${showOnMap}
-        <button class="btn btn-ghost btn-sm btn-square card-icon-btn" type="button" data-edit-place="${escapeHtml(place.id)}" title="Edit" aria-label="Edit ${escapeHtml(place.name)}"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>
+        ${showEdit ? `<button class="btn btn-ghost btn-sm btn-square card-icon-btn" type="button" data-edit-place="${escapeHtml(place.id)}" title="Edit" aria-label="Edit ${escapeHtml(place.name)}"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>` : ''}
+        <button class="btn btn-ghost btn-sm btn-square card-icon-btn card-delete-btn" type="button" data-delete-place="${escapeHtml(place.id)}" title="Delete" aria-label="Delete ${escapeHtml(place.name)}"><i class="ph ph-trash" aria-hidden="true"></i></button>
       </div>
     </div>
   </article>`;
@@ -1000,6 +1006,13 @@ function init() {
     editTitle: document.getElementById('edit-modal-title'),
     mapToggle: document.getElementById('map-toggle'),
     mapTourWrap: document.getElementById('map-tour-wrap'),
+    editToggle: document.getElementById('edit-toggle'),
+    deleteModal: document.getElementById('delete-modal'),
+    deleteName: document.getElementById('delete-place-name'),
+    deleteAlert: document.getElementById('delete-alert'),
+    deleteAlertText: document.getElementById('delete-alert-text'),
+    deleteConfirm: document.getElementById('delete-confirm'),
+    deleteCancel: document.getElementById('delete-cancel'),
   };
   const addLogoPicker = createLogoPicker(
     document.getElementById('f-logo-file'),
@@ -1026,6 +1039,7 @@ function init() {
       });
     });
   let editingPlace = null; // snapshot the Edit modal was opened with
+  let deletingPlace = null; // place the delete confirmation is for
 
   let places = [];
   let activeCategory = 'All';
@@ -1048,9 +1062,15 @@ function init() {
     try { localStorage.setItem('lucknow-pov-visited', JSON.stringify([...visited])); } catch {}
   };
   const origin = () => userLocation || { lat: LUCKNOW.lat, lng: LUCKNOW.lng };
+  let editVisible = true;
+  try {
+    editVisible = editButtonsVisibleFromStorage(
+      localStorage.getItem('lucknow-pov-edit-buttons'));
+  } catch { editVisible = true; }
   const cardState = (place) => ({
     visited: visited.has(place.id),
     selected: place.id === selectedId,
+    showEdit: editVisible,
   });
   const markers = new Map(); // place id -> { marker, place }
 
@@ -1075,6 +1095,27 @@ function init() {
       });
     }
   }
+
+  // Edit-button show/hide toggle: persisted; hiding removes the pencil
+  // from every card, the icon row stays inline and aligned.
+  function applyEditVisibility() {
+    if (!els.editToggle) return;
+    els.editToggle.setAttribute('aria-pressed', String(editVisible));
+    const label = editVisible ? 'Hide edit buttons' : 'Show edit buttons';
+    els.editToggle.title = label;
+    els.editToggle.setAttribute('aria-label', label);
+    els.editToggle.innerHTML =
+      `<i class="ph ${editVisible ? 'ph-pencil-simple' : 'ph-pencil-simple-slash'}" aria-hidden="true"></i>`;
+  }
+  els.editToggle?.addEventListener('click', () => {
+    editVisible = !editVisible;
+    try {
+      localStorage.setItem('lucknow-pov-edit-buttons', editVisible ? '1' : '0');
+    } catch { /* private mode */ }
+    applyEditVisibility();
+    render();
+  });
+  applyEditVisibility();
 
   // --- map (cards must keep working if the library/tiles fail) --------
   function initMap() {
@@ -1293,6 +1334,12 @@ function init() {
     if (!card) return;
     const place = places.find((p) => p.id === card.dataset.placeId);
     if (!place) return;
+    if (event.target.closest('[data-delete-place]')) {
+      deletingPlace = place;
+      els.deleteName.textContent = place.name;
+      els.deleteAlert.classList.add('hidden');
+      return els.deleteModal.showModal();
+    }
     if (event.target.closest('[data-edit-place]')) {
       editingPlace = place;
       els.editTitle.textContent = `Edit — ${place.name}`;
@@ -1468,6 +1515,38 @@ function init() {
     } finally {
       els.editSubmit.disabled = false;
       els.editSubmit.innerHTML = '<i class="ph ph-floppy-disk" aria-hidden="true"></i> Save changes';
+    }
+  });
+
+  els.deleteCancel?.addEventListener('click', () => els.deleteModal.close());
+  els.deleteConfirm?.addEventListener('click', async () => {
+    if (!deletingPlace) return;
+    els.deleteAlert.classList.add('hidden');
+    els.deleteConfirm.disabled = true;
+    els.deleteConfirm.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Deleting…';
+    try {
+      const response = await fetch('/api/places', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: deletingPlace.id }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || `could not delete (HTTP ${response.status})`);
+      // Remove locally and re-render cards/chips/luxury/map/tour in place.
+      places = places.filter((p) => p.id !== deletingPlace.id);
+      visited.delete(deletingPlace.id);
+      saveVisited();
+      if (selectedId === deletingPlace.id) selectedId = null;
+      deletingPlace = null;
+      els.deleteModal.close();
+      render({ fitMap: true });
+    } catch (error) {
+      // Card stays; say why in the modal.
+      els.deleteAlertText.textContent = error.message;
+      els.deleteAlert.classList.remove('hidden');
+    } finally {
+      els.deleteConfirm.disabled = false;
+      els.deleteConfirm.innerHTML = '<i class="ph ph-trash" aria-hidden="true"></i> Delete';
     }
   });
 

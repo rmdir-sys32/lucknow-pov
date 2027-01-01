@@ -370,3 +370,75 @@ test('main grid: luxury cafes only in their section, not duplicated below', () =
   assert.deepEqual(
     mainGridPlaces(places, { category: 'Food' }).map((p) => p.name), ['Dhaba']);
 });
+
+import { editButtonsVisibleFromStorage } from '../app.js';
+
+test('editButtonsVisibleFromStorage: shown unless explicitly hidden', () => {
+  assert.equal(editButtonsVisibleFromStorage(null), true);
+  assert.equal(editButtonsVisibleFromStorage('1'), true);
+  assert.equal(editButtonsVisibleFromStorage('0'), false);
+});
+
+const del = (body) => ({
+  method: 'DELETE', body, headers: { 'x-forwarded-for': '203.0.113.7' },
+});
+const UUID = '123e4567-e89b-12d3-a456-426614174000';
+
+test('DELETE removes the row, records rate limit, returns deleted place', async () => {
+  const calls = [];
+  const query = async (sql, params = []) => {
+    calls.push({ sql, params });
+    if (sql.includes('rate_limits') && sql.includes('SELECT')) {
+      return [{ last_hour: 0, last_day: 0 }];
+    }
+    if (sql.includes('DELETE FROM lucknow_pov.places')) {
+      return [{ id: params[0], name: 'Throwaway' }];
+    }
+    return [];
+  };
+  const handler = createHandler({ query, fetchMeta: stubMeta, env: {} });
+  const res = mockResponse();
+  await handler(del({ id: UUID }), res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.deleted, { id: UUID, name: 'Throwaway' });
+  const deletion = calls.find((c) => c.sql.includes('DELETE FROM lucknow_pov.places'));
+  assert.deepEqual(deletion.params, [UUID]);
+  assert.ok(calls.some((c) => c.sql.includes('INSERT INTO lucknow_pov.rate_limits')));
+});
+
+test('DELETE validates id, 404s unknown, honeypot and rate limit guard', async () => {
+  const calls = [];
+  const query = async (sql, params = []) => {
+    calls.push({ sql, params });
+    if (sql.includes('rate_limits') && sql.includes('SELECT')) {
+      return [{ last_hour: 0, last_day: 0 }];
+    }
+    return []; // delete matches nothing
+  };
+  const handler = createHandler({ query, fetchMeta: stubMeta, env: {} });
+
+  const bad = mockResponse();
+  await handler(del({ id: 'not-a-uuid' }), bad);
+  assert.equal(bad.statusCode, 400);
+
+  const missing = mockResponse();
+  await handler(del({ id: UUID }), missing);
+  assert.equal(missing.statusCode, 404);
+
+  const bot = mockResponse();
+  await handler(del({ id: UUID, website: 'spam.example' }), bot);
+  assert.equal(bot.statusCode, 200); // silent drop
+  assert.equal(bot.body.deleted, undefined);
+  // Only the 404 attempt reached the DELETE statement.
+  assert.equal(
+    calls.filter((c) => c.sql.includes('DELETE FROM lucknow_pov.places')).length, 1);
+
+  const limitedHandler = createHandler({
+    query: async (sql) => (sql.includes('SELECT')
+      ? [{ last_hour: '10', last_day: '12' }] : []),
+    fetchMeta: stubMeta, env: {},
+  });
+  const limited = mockResponse();
+  await limitedHandler(del({ id: UUID }), limited);
+  assert.equal(limited.statusCode, 429);
+});

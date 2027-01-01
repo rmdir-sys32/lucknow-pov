@@ -13,8 +13,10 @@
 //   Uploaded logos are stored as bytes in Neon (places.image_data) and
 //   served by GET /api/image?id=...; image_url points there. Uploads are
 //   magic-byte checked (png/jpeg/webp/gif only, no SVG, 2 MB cap).
-//   Adding AND editing are PUBLIC by Alien's choice: anyone with
-//   the link can add places and edit their info/logos. Same guards.
+// DELETE /api/places -> delete one place. Body: { id, website? }
+//   Adding, editing AND deleting are PUBLIC by Alien's choice: anyone
+//   with the link can add places, edit their info/logos, and delete a
+//   card (confirmation modal in the UI). Same guards.
 //   Abuse guards instead of a password:
 //     - strict Google Maps host allowlist (SSRF guard, lib/maps.js)
 //     - length caps on every field
@@ -216,8 +218,9 @@ export function createHandler({
       }
     }
 
-    if (request.method !== 'POST' && request.method !== 'PATCH') {
-      response.setHeader('Allow', 'GET, POST, PATCH');
+    if (request.method !== 'POST' && request.method !== 'PATCH' &&
+        request.method !== 'DELETE') {
+      response.setHeader('Allow', 'GET, POST, PATCH, DELETE');
       return response.status(405).json({ error: 'method not allowed' });
     }
 
@@ -226,7 +229,7 @@ export function createHandler({
 
     // Honeypot: real people never see/fill this field. Pretend success.
     if (typeof body.website === 'string' && body.website.trim()) {
-      return response.status(request.method === 'PATCH' ? 200 : 201).json({ ok: true });
+      return response.status(request.method === 'POST' ? 201 : 200).json({ ok: true });
     }
 
     const ip_hash = hashIp(clientIp(request), env.MICRO_PROJECTS_DATABASE_URL);
@@ -256,6 +259,29 @@ export function createHandler({
     const recordRateLimit = () =>
       query('INSERT INTO lucknow_pov.rate_limits (ip_hash) VALUES ($1)', [ip_hash])
         .catch((error) => console.error('rate limit record failed:', error));
+
+    // --- DELETE: remove one place (public, like add/edit) ---------------
+    if (request.method === 'DELETE') {
+      if (!UUID_RE.test(body.id || '')) {
+        return response.status(400).json({ error: 'invalid place id' });
+      }
+      const limited = await checkRateLimit();
+      if (limited) return limited;
+      try {
+        const deleted = await query(
+          'DELETE FROM lucknow_pov.places WHERE id = $1 RETURNING id, name',
+          [body.id],
+        );
+        if (!deleted.length) {
+          return response.status(404).json({ error: 'place not found' });
+        }
+        await recordRateLimit();
+        return response.status(200).json({ ok: true, deleted: deleted[0] });
+      } catch (error) {
+        console.error('DELETE /api/places failed:', error);
+        return response.status(502).json({ error: 'could not delete the place' });
+      }
+    }
 
     // --- PATCH: edit one place's info and/or logo ----------------------
     if (request.method === 'PATCH') {
