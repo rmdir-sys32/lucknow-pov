@@ -5,12 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <script>try{document.documentElement.dataset.mood=localStorage.getItem('lucknow-pov-mood')||'indian'}catch(e){document.documentElement.dataset.mood='indian'}</script>
-<title>Lucknow POV — Lucknow places worth visiting</title>
-<meta name="description" content="Lucknow POV: a personal directory of places to visit in Lucknow, mainly uncommon eating spots, saved from Google Maps links with notes and categories.">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>CafeLuck — Lucknow cafes worth visiting</title>
+<meta name="description" content="CafeLuck — Lucknow cafes worth visiting: a personal directory of uncommon eating spots in Lucknow, saved from Google Maps links with handwritten notes, a tour map and a virtual cafe.">
+<link rel="canonical" href="https://lucknowpov.vercel.app/">
+<meta name="robots" content="index, follow">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#122a8c">
+<meta property="og:site_name" content="CafeLuck">
+<meta property="og:url" content="https://lucknowpov.vercel.app/">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="CafeLuck — Lucknow cafes worth visiting">
+<meta property="og:description" content="Uncommon Lucknow cafes and eating spots, saved with personal notes, a tour map and a virtual cafe with music.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://lucknowpov.vercel.app/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CafeLuck — Lucknow cafes worth visiting, golden coffee cup on Spanish tiles">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CafeLuck — Lucknow cafes worth visiting">
+<meta name="twitter:description" content="Uncommon Lucknow cafes and eating spots, saved with personal notes, a tour map and a virtual cafe with music.">
+<meta name="twitter:image" content="https://lucknowpov.vercel.app/assets/og-image.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"CafeLuck","alternateName":"CafeLuck — Lucknow cafes worth visiting","url":"https://lucknowpov.vercel.app/","description":"A personal directory of uncommon Lucknow cafes and eating spots with notes, a tour map and a virtual cafe.","inLanguage":"en-IN","image":"https://lucknowpov.vercel.app/assets/og-image.png"}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- daisyUI 5 + Tailwind CSS 4 (CDN build, no build step) -->
 <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
 <!-- Phosphor Icons (regular weight) for all buttons -->
@@ -107,6 +131,21 @@
   .place-card .card-delete-btn:hover { color: var(--color-error); }
   .maplibregl-ctrl-group { background: #fffaf0; border: 1px solid #d8c096; border-radius: 0.75rem; overflow: hidden; }
   .maplibregl-ctrl-attrib { background: rgb(255 250 240 / 0.85); color: #5b4632; }
+  .ph { font-size: 1.05rem; line-height: 1; vertical-align: -0.12em; }
+  /* Mobile content-fit (Alien): whole scene visible, no zoom/crop.
+     Landscape loop/poster contained; blurred same-scene backdrop
+     fills the rest, no bars. Desktop keeps cover. */
+  .hero-backdrop { display: none; }
+  @media (max-width: 640px) {
+    .hero-backdrop { display: block; position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; filter: blur(26px) saturate(1.25) brightness(.82);
+      transform: scale(1.18); }
+    .cafe-scene { height: min(64svh, calc(100vw * 1.18)); min-height: 460px; }
+    .cafe-scene .hero-bg, .cafe-scene .hero-video {
+      object-fit: contain; object-position: center 58%; transform: none; animation: none; }
+    body.virtual-cafe .cafe-scene .hero-bg,
+    body.virtual-cafe .cafe-scene .hero-video { object-fit: contain; object-position: center; }
+  }
 </style>
 <style>
   /* TasteAtlas-style markers: round photo thumbnail, white outline,
@@ -148,7 +187,7 @@
     box-shadow: 0 2px 10px rgb(59 36 22 / .08); }
   .place-card-figure { margin: .7rem .7rem 0; border: 2px solid #b08d57; box-shadow: inset 0 0 0 3px #fffaf0, inset 0 0 0 5px #c96f4a;
     border-radius: 10rem 10rem 1rem 1rem; box-shadow: inset 0 0 0 3px #fffaf0; }
-  .category-badge::before { content: "◆"; font-size: .5rem; margin-right: .3rem; color: #7a2e22; }
+  .category-badge .ph { font-size: .65rem; margin-right: .3rem; color: #7a2e22; }
   #category-chips .btn { border-radius: 9999px; }
   .modal-box { border-top: 5px solid #b08d57; border-radius: 2rem 2rem 1rem 1rem; }
   .luxury-panel { position: relative; border-radius: 2rem 2rem 1.25rem 1.25rem;
@@ -356,8 +395,8 @@
   .cafe-player .btn:active, .cafe-header .btn:active { transform: scale(.97); }
   @media (prefers-reduced-motion: reduce) {
     .cafe-player .btn, .cafe-header .btn, .hero-bg, .hero-video { transition: none; }
-    /* Cutout stickers: UI decoration only, never over the header scene. */
-  .sticker { pointer-events: none; user-select: none; filter: drop-shadow(0 2px 3px rgb(43 26 18 / .25)); }
+    /* Cafe illustrations: UI decoration only, never over the header scene. */
+  .cafe-illustration { pointer-events: none; user-select: none; filter: drop-shadow(0 2px 3px rgb(43 26 18 / .25)); }
   .scroll-cue { animation: none; }
   }
   .scroll-cue { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
@@ -590,6 +629,22 @@
     border: 1px solid rgb(255 250 240 / .28); box-shadow: none; }
   .cafe-player .player-icon-btn:hover { background: rgb(255 250 240 / .18); }
   .cafe-player .player-icon-btn .ph { font-size: 1.1rem; }
+
+  .playlist-panel { position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(6.5rem + env(safe-area-inset-bottom)); z-index: 45;
+    width: min(22rem, calc(100vw - 1.5rem)); max-height: 50svh; overflow-y: auto;
+    scrollbar-width: none; padding: .5rem; border-radius: 1rem;
+    background: rgb(43 26 18 / .88); color: #f7ead2; backdrop-filter: blur(14px);
+    border: 1.5px solid rgb(233 180 76 / .55); box-shadow: 0 18px 40px rgb(0 0 0 / .4); }
+  .playlist-panel::-webkit-scrollbar { display: none; }
+  .playlist-item { display: flex; align-items: center; gap: .6rem; width: 100%;
+    min-height: 44px; padding: .45rem .6rem; border-radius: .6rem; text-align: left;
+    font-size: .85rem; color: inherit; background: transparent; border: 0; cursor: pointer; }
+  .playlist-item:hover { background: rgb(255 250 240 / .12); }
+  .playlist-item.active { background: rgb(233 180 76 / .28); font-weight: 700; }
+  .playlist-item .ph { color: #e9b44c; flex: none; }
+  .playlist-artist { margin-left: auto; font-size: .7rem; opacity: .65; white-space: nowrap; }
+  @media (max-width: 640px) { .playlist-panel { bottom: calc(8.5rem + env(safe-area-inset-bottom)); } }
   .cafe-player .player-icon-btn[aria-pressed="true"] {
     background: color-mix(in srgb, var(--player-accent) 30%, transparent);
     border-color: var(--player-accent); color: var(--player-accent); }
@@ -686,12 +741,12 @@
   .place-card .card-title { display: -webkit-box; -webkit-box-orient: vertical;
     -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
     height: 2.5em; line-height: 1.25; }
+  /* Personal note as a handwritten scribble (Alien: instead of address). */
   .place-card .card-note { display: -webkit-box; -webkit-box-orient: vertical;
     -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
-    height: 2.5em; line-height: 1.25; }
-  .place-card .card-address { display: -webkit-box; -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
-    height: 2.6em; line-height: 1.3; }
+    font-family: "Caveat", cursive; font-size: 1.45rem; font-weight: 600;
+    height: 2.3em; line-height: 1.15; transform: rotate(-.6deg);
+    transform-origin: left center; opacity: .92; }
   .place-card .card-icon-actions { margin-top: auto; padding-top: .35rem; }
 
   /* Card actions live in a 3-dot menu, top-right over the photo
@@ -738,12 +793,6 @@
      and actions stack centred, scene loses the desktop scale
      crop so table/cup/cat read complete. --- */
   @media (max-width: 640px) {
-    .cafe-scene { height: 76svh; min-height: 540px; }
-    .cafe-scene .hero-bg, .cafe-scene .hero-video {
-      transform: none; object-position: 80% bottom; }
-    [data-mood="italian"] .hero-bg, [data-mood="italian"] .hero-video { object-position: 35% bottom; }
-    [data-mood="parisian"] .hero-bg, [data-mood="parisian"] .hero-video { object-position: 72% bottom; }
-    [data-mood="emerald"] .hero-bg, [data-mood="emerald"] .hero-video { object-position: 42% bottom; }
     .header-top { flex-direction: column; align-items: center;
       padding-top: calc(2rem + env(safe-area-inset-top)); gap: .7rem; }
     .cafe-sign { max-width: 88vw; padding: .35rem 1rem .3rem; }
@@ -756,9 +805,9 @@
 
     .cafe-player { width: calc(100vw - 1rem); max-width: 30rem;
       display: grid; justify-content: space-between; align-items: center;
-      grid-template-columns: 40px 40px 40px 44px 40px 40px;
-      grid-template-areas: "meta meta meta meta meta meta"
-        "amb mood prev toggle next shrink";
+      grid-template-columns: 38px 38px 38px 42px 38px 38px 38px;
+      grid-template-areas: "meta meta meta meta meta meta meta"
+        "amb mood prev toggle next list shrink";
       column-gap: .3rem; row-gap: .5rem;
       padding: .65rem .75rem; border-radius: 1.4rem; }
     .cafe-player .player-meta { grid-area: meta; min-width: 0; }
@@ -773,6 +822,7 @@
     .cafe-player #player-prev { grid-area: prev; }
     .cafe-player #player-toggle { grid-area: toggle; }
     .cafe-player #player-next { grid-area: next; }
+    .cafe-player #player-list { grid-area: list; }
     .cafe-player #player-shrink { grid-area: shrink; }
     .cafe-player.shrunk { display: flex; width: 54px; height: 54px;
       padding: 0; border-radius: 9999px; justify-content: center; }
@@ -810,8 +860,9 @@
 <body class="bg-base-200 min-h-screen">
 
 <header class="cafe-header cafe-scene" id="cafe-scene">
+  <img class="hero-backdrop" id="hero-backdrop-img" src="/assets/hero-video-poster-960.webp" alt="" aria-hidden="true">
   <img class="hero-bg" id="hero-bg-img" src="/assets/hero-video-poster.webp"
-       srcset="/assets/hero-video-poster-sm.webp 900w, /assets/hero-video-poster.webp 1600w"
+       srcset="/assets/hero-video-poster-960.webp 960w, /assets/hero-video-poster.webp 1920w"
        sizes="100vw" alt="">
   <!-- Animated mood scene; app.js sets the active mood's loop only
        (lazy), poster still above shows until it can play. -->
@@ -824,7 +875,7 @@
   <div class="header-top relative z-10 mx-auto max-w-6xl px-3 sm:px-6 pt-9 sm:pt-12 flex items-start gap-2">
     <div class="flex-1 flex justify-center min-w-0">
       <div class="cafe-sign">
-        <div class="sign-name text-[22px] sm:text-4xl whitespace-nowrap">Lucknow POV</div>
+        <div class="sign-name text-[22px] sm:text-4xl whitespace-nowrap"><img src="/assets/icon-192.png" alt="" width="44" height="44" class="inline-block align-[-8px] mr-2 h-9 w-9 sm:h-11 sm:w-11">CafeLuck</div>
         <div class="text-[11px] sm:text-xs tracking-wide text-[#5b4632]">Lucknow places worth visiting — eating spots first</div>
       </div>
     </div>
@@ -861,14 +912,12 @@
 <main class="mx-auto max-w-6xl px-4 sm:px-6 py-5 pb-44 sm:pb-28 flex flex-col gap-4">
   <div class="flex flex-col gap-3">
     <label class="input w-full bg-base-100">
-      <svg class="h-4 w-4 opacity-50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <i class="ph ph-magnifying-glass opacity-50" aria-hidden="true"></i>
       <input id="search" type="search" placeholder="Search places, notes, areas…" aria-label="Search places">
     </label>
     <div class="flex flex-wrap items-center gap-2">
       <div id="category-chips" class="flex flex-wrap gap-2" role="group" aria-label="Filter by category"></div>
-      <button id="edit-toggle" class="btn btn-outline btn-sm btn-square ml-auto" type="button"
-              title="Hide edit buttons" aria-label="Hide edit buttons" aria-pressed="true"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>
-      <label class="flex items-center gap-2 text-sm">
+            <label class="ml-auto flex items-center gap-2 text-sm">
         <span class="opacity-60">Sort</span>
         <select id="sort" class="select select-sm bg-base-100" aria-label="Sort places">
           <option value="newest">Newest first</option>
@@ -881,7 +930,7 @@
   </div>
 
   <div class="flex items-center justify-between gap-2">
-    <h2 class="section-heading flex items-center gap-2"><img class="sticker hidden sm:inline-block h-9 w-auto align-middle" src="/assets/plant.webp" alt=""> Map &amp; tour <span class="ornament" aria-hidden="true"><span class="ornament-dot"></span></span></h2>
+    <h2 class="section-heading flex items-center gap-2"><img class="cafe-illustration hidden sm:inline-block h-9 w-auto align-middle" src="/assets/illustration-plant.webp" alt=""> Map &amp; tour <span class="ornament" aria-hidden="true"><span class="ornament-dot"></span></span></h2>
     <button id="map-toggle" class="btn btn-outline btn-sm" type="button" aria-expanded="true" aria-controls="map-tour-wrap"><i class="ph ph-eye-slash" aria-hidden="true"></i> <span id="map-toggle-label">Hide map</span></button>
   </div>
 
@@ -913,7 +962,7 @@
 
   <section id="luxury-section" aria-label="Luxury Cafes" class="luxury-panel flex flex-col gap-3 bg-neutral text-neutral-content border border-secondary/60 shadow-sm p-4 sm:p-5">
     <div class="flex items-baseline gap-2">
-      <h2 class="luxury-heading">Luxury Cafes <img class="sticker inline-block h-10 w-auto align-middle" src="/assets/cup.webp" alt=""></h2>
+      <h2 class="luxury-heading">Luxury Cafes <img class="cafe-illustration inline-block h-10 w-auto align-middle" src="/assets/illustration-cup.webp" alt=""></h2>
       <span class="luxury-kicker">the fancy ones</span>
     </div>
     <div id="luxury-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
@@ -924,10 +973,14 @@
   <div id="cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
   <footer class="text-xs opacity-70 pt-4 pb-24 text-center">
-    <img class="sticker h-12 w-auto mx-auto mb-1" src="/assets/cat.webp" alt=""><br>
+    <img class="h-14 w-14 mx-auto mb-1" src="/assets/icon-192.png" alt="CafeLuck icon"><br>
+    <img class="cafe-illustration h-12 w-auto mx-auto mb-1" src="/assets/illustration-cat.webp" alt=""><br>
     Saved from Google Maps links. Map © OpenStreetMap contributors © CARTO.<br>
-    Ambience sounds via Mixkit. Music: “Casa Bossa Nova”, “Backbay Lounge” &amp;
-    “Bossa Antigua” by Kevin MacLeod (incompetech.com), licensed under
+    Ambience sounds via Mixkit. Music: “Casa Bossa Nova”, “Backbay Lounge”,
+    “Bossa Antigua”, “Lobby Time”, “Local Forecast - Elevator”, “Airport Lounge”,
+    “George Street Shuffle”, “Cool Vibes”, “Jaunty Gumption”,
+    “Night on the Docks - Sax”, “I Knew a Guy”, “Wallpaper” &amp;
+    “Marty Gots a Plan” by Kevin MacLeod (incompetech.com), licensed under
     <a class="link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
   </footer>
 </main>
@@ -968,12 +1021,18 @@
     <input id="player-volume" class="range range-xs w-16 sm:w-20" type="range"
            min="0" max="100" value="55" aria-label="Music volume">
   </label>
+  <button id="player-list" class="btn btn-ghost btn-circle player-icon-btn" title="Music list" type="button"
+          aria-label="Open music list" aria-expanded="false" aria-controls="playlist-panel">
+    <i class="ph ph-list" aria-hidden="true"></i>
+  </button>
   <button id="player-shrink" class="btn btn-ghost btn-circle player-icon-btn" title="Shrink player" type="button"
           aria-label="Shrink player" aria-expanded="true">
     <i class="ph ph-caret-down icon-chevron" aria-hidden="true"></i>
     <i class="ph ph-music-notes icon-note" aria-hidden="true"></i>
   </button>
 </div>
+
+<div id="playlist-panel" class="playlist-panel hidden" role="listbox" aria-label="Cafe music list"></div>
 
 <dialog id="add-modal" class="modal modal-bottom sm:modal-middle">
   <div class="modal-box max-h-[92dvh] overflow-y-auto">

@@ -2,18 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CAFE_TRACKS, clampVolume, nextTrackIndex, seekTimeFromRatio, formatTrackTime, mediaSessionMetadata } from '../app.js';
 
-test('playlist has the three credited cafe tracks', () => {
-  assert.equal(CAFE_TRACKS.length, 3);
+test('playlist has the thirteen credited cafe tracks', () => {
+  assert.equal(CAFE_TRACKS.length, 13);
   assert.deepEqual(CAFE_TRACKS.map((t) => t.file), [
     'casa-bossa-nova.mp3', 'backbay-lounge.mp3', 'bossa-antigua.mp3',
+    'lobby-time.mp3', 'local-forecast-elevator.mp3', 'airport-lounge.mp3',
+    'george-street-shuffle.mp3', 'cool-vibes.mp3', 'jaunty-gumption.mp3',
+    'night-on-the-docks-sax.mp3', 'i-knew-a-guy.mp3', 'wallpaper.mp3',
+    'marty-gots-a-plan.mp3',
   ]);
   assert.ok(CAFE_TRACKS.every((t) => t.artist === 'Kevin MacLeod' && t.title));
 });
 
 test('next/prev wraps around the playlist', () => {
   assert.equal(nextTrackIndex(0, 1), 1);
-  assert.equal(nextTrackIndex(2, 1), 0);
-  assert.equal(nextTrackIndex(0, -1), 2);
+  assert.equal(nextTrackIndex(12, 1), 0);
+  assert.equal(nextTrackIndex(0, -1), 12);
   assert.equal(nextTrackIndex(1, -1), 0);
 });
 
@@ -64,7 +68,7 @@ test('media session metadata for OS/browser controls', () => {
   const meta = mediaSessionMetadata(CAFE_TRACKS[0], 'https://lucknowpov.vercel.app');
   assert.equal(meta.title, 'Casa Bossa Nova');
   assert.equal(meta.artist, 'Kevin MacLeod');
-  assert.match(meta.album, /Lucknow POV/);
+  assert.match(meta.album, /CafeLuck/);
   assert.equal(meta.artwork[0].src, 'https://lucknowpov.vercel.app/assets/hero-video-poster.webp');
   assert.equal(meta.artwork[0].type, 'image/webp');
 });

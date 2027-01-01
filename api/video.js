@@ -22,6 +22,14 @@ import indian18 from "../lib/video-data/indian-18.js";
 import indian19 from "../lib/video-data/indian-19.js";
 import indian20 from "../lib/video-data/indian-20.js";
 import indian21 from "../lib/video-data/indian-21.js";
+import indian22 from "../lib/video-data/indian-22.js";
+import indian23 from "../lib/video-data/indian-23.js";
+import indian24 from "../lib/video-data/indian-24.js";
+import indian25 from "../lib/video-data/indian-25.js";
+import indian26 from "../lib/video-data/indian-26.js";
+import indian27 from "../lib/video-data/indian-27.js";
+import indian28 from "../lib/video-data/indian-28.js";
+import indian29 from "../lib/video-data/indian-29.js";
 import lakeside1 from "../lib/video-data/lakeside-1.js";
 import lakeside2 from "../lib/video-data/lakeside-2.js";
 import lakeside3 from "../lib/video-data/lakeside-3.js";
@@ -37,6 +45,39 @@ import lakeside12 from "../lib/video-data/lakeside-12.js";
 import lakeside13 from "../lib/video-data/lakeside-13.js";
 import lakeside14 from "../lib/video-data/lakeside-14.js";
 import lakeside15 from "../lib/video-data/lakeside-15.js";
+import lakeside16 from "../lib/video-data/lakeside-16.js";
+import lakeside17 from "../lib/video-data/lakeside-17.js";
+import lakeside18 from "../lib/video-data/lakeside-18.js";
+import lakeside19 from "../lib/video-data/lakeside-19.js";
+import lakeside20 from "../lib/video-data/lakeside-20.js";
+import lakeside21 from "../lib/video-data/lakeside-21.js";
+import lakeside22 from "../lib/video-data/lakeside-22.js";
+import lakeside23 from "../lib/video-data/lakeside-23.js";
+import lakeside24 from "../lib/video-data/lakeside-24.js";
+import lakeside25 from "../lib/video-data/lakeside-25.js";
+import lakeside26 from "../lib/video-data/lakeside-26.js";
+import lakeside27 from "../lib/video-data/lakeside-27.js";
+import lakeside28 from "../lib/video-data/lakeside-28.js";
+import lakeside29 from "../lib/video-data/lakeside-29.js";
+import lakeside30 from "../lib/video-data/lakeside-30.js";
+import lakeside31 from "../lib/video-data/lakeside-31.js";
+import lakeside32 from "../lib/video-data/lakeside-32.js";
+import lakeside33 from "../lib/video-data/lakeside-33.js";
+import lakeside34 from "../lib/video-data/lakeside-34.js";
+import lakeside35 from "../lib/video-data/lakeside-35.js";
+import lakeside36 from "../lib/video-data/lakeside-36.js";
+import lakeside37 from "../lib/video-data/lakeside-37.js";
+import lakeside38 from "../lib/video-data/lakeside-38.js";
+import lakeside39 from "../lib/video-data/lakeside-39.js";
+import lakeside40 from "../lib/video-data/lakeside-40.js";
+import lakeside41 from "../lib/video-data/lakeside-41.js";
+import lakeside42 from "../lib/video-data/lakeside-42.js";
+import lakeside43 from "../lib/video-data/lakeside-43.js";
+import lakeside44 from "../lib/video-data/lakeside-44.js";
+import lakeside45 from "../lib/video-data/lakeside-45.js";
+import lakeside46 from "../lib/video-data/lakeside-46.js";
+import lakeside47 from "../lib/video-data/lakeside-47.js";
+import lakeside48 from "../lib/video-data/lakeside-48.js";
 import parisian1 from "../lib/video-data/parisian-1.js";
 import parisian2 from "../lib/video-data/parisian-2.js";
 import parisian3 from "../lib/video-data/parisian-3.js";
@@ -62,6 +103,7 @@ import parisian22 from "../lib/video-data/parisian-22.js";
 import parisian23 from "../lib/video-data/parisian-23.js";
 import parisian24 from "../lib/video-data/parisian-24.js";
 import parisian25 from "../lib/video-data/parisian-25.js";
+import parisian26 from "../lib/video-data/parisian-26.js";
 import emerald1 from "../lib/video-data/emerald-1.js";
 import emerald2 from "../lib/video-data/emerald-2.js";
 import emerald3 from "../lib/video-data/emerald-3.js";
@@ -72,11 +114,21 @@ import emerald7 from "../lib/video-data/emerald-7.js";
 import emerald8 from "../lib/video-data/emerald-8.js";
 import emerald9 from "../lib/video-data/emerald-9.js";
 import emerald10 from "../lib/video-data/emerald-10.js";
+import emerald11 from "../lib/video-data/emerald-11.js";
+import emerald12 from "../lib/video-data/emerald-12.js";
+import emerald13 from "../lib/video-data/emerald-13.js";
+import emerald14 from "../lib/video-data/emerald-14.js";
+import emerald15 from "../lib/video-data/emerald-15.js";
+import emerald16 from "../lib/video-data/emerald-16.js";
+import emerald17 from "../lib/video-data/emerald-17.js";
+import emerald18 from "../lib/video-data/emerald-18.js";
+import emerald19 from "../lib/video-data/emerald-19.js";
+import emerald20 from "../lib/video-data/emerald-20.js";
 const VIDEOS = {
-  indian: [indian1, indian2, indian3, indian4, indian5, indian6, indian7, indian8, indian9, indian10, indian11, indian12, indian13, indian14, indian15, indian16, indian17, indian18, indian19, indian20, indian21].join(""),
-  lakeside: [lakeside1, lakeside2, lakeside3, lakeside4, lakeside5, lakeside6, lakeside7, lakeside8, lakeside9, lakeside10, lakeside11, lakeside12, lakeside13, lakeside14, lakeside15].join(""),
-  parisian: [parisian1, parisian2, parisian3, parisian4, parisian5, parisian6, parisian7, parisian8, parisian9, parisian10, parisian11, parisian12, parisian13, parisian14, parisian15, parisian16, parisian17, parisian18, parisian19, parisian20, parisian21, parisian22, parisian23, parisian24, parisian25].join(""),
-  emerald: [emerald1, emerald2, emerald3, emerald4, emerald5, emerald6, emerald7, emerald8, emerald9, emerald10].join(""),
+  indian: [indian1, indian2, indian3, indian4, indian5, indian6, indian7, indian8, indian9, indian10, indian11, indian12, indian13, indian14, indian15, indian16, indian17, indian18, indian19, indian20, indian21, indian22, indian23, indian24, indian25, indian26, indian27, indian28, indian29].join(""),
+  lakeside: [lakeside1, lakeside2, lakeside3, lakeside4, lakeside5, lakeside6, lakeside7, lakeside8, lakeside9, lakeside10, lakeside11, lakeside12, lakeside13, lakeside14, lakeside15, lakeside16, lakeside17, lakeside18, lakeside19, lakeside20, lakeside21, lakeside22, lakeside23, lakeside24, lakeside25, lakeside26, lakeside27, lakeside28, lakeside29, lakeside30, lakeside31, lakeside32, lakeside33, lakeside34, lakeside35, lakeside36, lakeside37, lakeside38, lakeside39, lakeside40, lakeside41, lakeside42, lakeside43, lakeside44, lakeside45, lakeside46, lakeside47, lakeside48].join(""),
+  parisian: [parisian1, parisian2, parisian3, parisian4, parisian5, parisian6, parisian7, parisian8, parisian9, parisian10, parisian11, parisian12, parisian13, parisian14, parisian15, parisian16, parisian17, parisian18, parisian19, parisian20, parisian21, parisian22, parisian23, parisian24, parisian25, parisian26].join(""),
+  emerald: [emerald1, emerald2, emerald3, emerald4, emerald5, emerald6, emerald7, emerald8, emerald9, emerald10, emerald11, emerald12, emerald13, emerald14, emerald15, emerald16, emerald17, emerald18, emerald19, emerald20].join(""),
 };
 export default function handler(request, response) {
   const mood = new URL(request.url, 'http://localhost').searchParams.get('mood') || 'indian';

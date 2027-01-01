@@ -19,6 +19,14 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/favicon.ico",
+      "destination": "/api/assets?name=favicon.ico"
+    },
+    {
+      "source": "/apple-touch-icon.png",
+      "destination": "/api/assets?name=apple-touch-icon.png"
+    },
+    {
       "source": "/assets/cafe-header.mp4",
       "destination": "/api/video"
     },
@@ -57,6 +65,10 @@
     {
       "source": "/assets/music/bossa-antigua.mp3",
       "destination": "/api/music-bossa-antigua"
+    },
+    {
+      "source": "/assets/music/:slug.mp3",
+      "destination": "/api/music?slug=:slug"
     },
     {
       "source": "/assets/:name",

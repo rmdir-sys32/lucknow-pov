@@ -371,13 +371,6 @@ test('main grid: luxury cafes only in their section, not duplicated below', () =
     mainGridPlaces(places, { category: 'Food' }).map((p) => p.name), ['Dhaba']);
 });
 
-import { editButtonsVisibleFromStorage } from '../app.js';
-
-test('editButtonsVisibleFromStorage: shown unless explicitly hidden', () => {
-  assert.equal(editButtonsVisibleFromStorage(null), true);
-  assert.equal(editButtonsVisibleFromStorage('1'), true);
-  assert.equal(editButtonsVisibleFromStorage('0'), false);
-});
 
 const del = (body) => ({
   method: 'DELETE', body, headers: { 'x-forwarded-for': '203.0.113.7' },

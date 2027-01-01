@@ -21,6 +21,7 @@ import ambEmerald from '../api/music-emerald-evening.js';
 import musicCasa from '../api/music-casa-bossa-nova.js';
 import musicBackbay from '../api/music-backbay-lounge.js';
 import musicBossa from '../api/music-bossa-antigua.js';
+import musicHandler from '../api/music.js';
 const MUSIC_ROUTES = {
   '/assets/music/casa-bossa-nova.mp3': musicCasa,
   '/assets/music/backbay-lounge.mp3': musicBackbay,
@@ -38,12 +39,12 @@ if (!process.env.MICRO_PROJECTS_DATABASE_URL && existsSync('.env.local')) {
 }
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml',
-  '.json': 'application/json', '.md': 'text/plain', '.webp': 'image/webp', '.png': 'image/png' };
+  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.md': 'text/plain', '.webp': 'image/webp', '.png': 'image/png' };
 const port = Number(process.env.PORT || 3000);
 
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/api/places' || url.pathname === '/api/image' || url.pathname.startsWith('/assets/')) {
+  if (url.pathname === '/api/places' || url.pathname === '/api/image' || url.pathname.startsWith('/assets/') || url.pathname === '/favicon.ico' || url.pathname === '/apple-touch-icon.png') {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const raw = Buffer.concat(chunks).toString();
@@ -61,8 +62,11 @@ createServer(async (req, res) => {
       return videoHandler(req, res);
     }
     if (MUSIC_ROUTES[url.pathname]) return MUSIC_ROUTES[url.pathname](req, res);
-    if (url.pathname.startsWith('/assets/')) {
-      req.url = `/api/assets?name=${encodeURIComponent(url.pathname.slice('/assets/'.length))}`;
+    const musicMatch = url.pathname.match(/^\/assets\/music\/([a-z0-9-]+)\.mp3$/);
+    if (musicMatch) { req.url = `/api/music?slug=${musicMatch[1]}`; return musicHandler(req, res); }
+    if (url.pathname.startsWith('/assets/') || url.pathname === '/favicon.ico' || url.pathname === '/apple-touch-icon.png') {
+      const name = url.pathname.startsWith('/assets/') ? url.pathname.slice('/assets/'.length) : url.pathname.slice(1);
+      req.url = `/api/assets?name=${encodeURIComponent(name)}`;
       return assetsHandler(req, res);
     }
     return (url.pathname === '/api/image' ? imageHandler : handler)(req, res);
@@ -77,4 +81,4 @@ createServer(async (req, res) => {
     res.statusCode = 404;
     res.end('not found');
   }
-}).listen(port, () => console.log(`Lucknow POV local: http://localhost:${port}`));
+}).listen(port, () => console.log(`CafeLuck local: http://localhost:${port}`));

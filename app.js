@@ -1,4 +1,4 @@
-// Lucknow POV frontend: cards + MapLibre map, kept in sync with search/filter.
+// CafeLuck frontend: cards + MapLibre map, kept in sync with search/filter.
 // Plain HTML/JS on purpose. @mapcn/map (the component Alien pointed at) is
 // React + shadcn, so this uses MapLibre GL JS directly — the same engine
 // and the same free CARTO basemap mapcn uses, no API key.
@@ -126,10 +126,6 @@ export function mapVisibleFromStorage(value) {
   return value !== '0';
 }
 
-/** Edit-button visibility preference: shown unless explicitly hidden ('0'). */
-export function editButtonsVisibleFromStorage(value) {
-  return value !== '0';
-}
 
 
 /**
@@ -146,6 +142,16 @@ export const CAFE_TRACKS = [
   { title: 'Casa Bossa Nova', artist: 'Kevin MacLeod', file: 'casa-bossa-nova.mp3' },
   { title: 'Backbay Lounge', artist: 'Kevin MacLeod', file: 'backbay-lounge.mp3' },
   { title: 'Bossa Antigua', artist: 'Kevin MacLeod', file: 'bossa-antigua.mp3' },
+  { title: 'Lobby Time', artist: 'Kevin MacLeod', file: 'lobby-time.mp3' },
+  { title: 'Local Forecast - Elevator', artist: 'Kevin MacLeod', file: 'local-forecast-elevator.mp3' },
+  { title: 'Airport Lounge', artist: 'Kevin MacLeod', file: 'airport-lounge.mp3' },
+  { title: 'George Street Shuffle', artist: 'Kevin MacLeod', file: 'george-street-shuffle.mp3' },
+  { title: 'Cool Vibes', artist: 'Kevin MacLeod', file: 'cool-vibes.mp3' },
+  { title: 'Jaunty Gumption', artist: 'Kevin MacLeod', file: 'jaunty-gumption.mp3' },
+  { title: 'Night on the Docks - Sax', artist: 'Kevin MacLeod', file: 'night-on-the-docks-sax.mp3' },
+  { title: 'I Knew a Guy', artist: 'Kevin MacLeod', file: 'i-knew-a-guy.mp3' },
+  { title: 'Wallpaper', artist: 'Kevin MacLeod', file: 'wallpaper.mp3' },
+  { title: 'Marty Gots a Plan', artist: 'Kevin MacLeod', file: 'marty-gots-a-plan.mp3' },
 ];
 
 export function clampVolume(value) {
@@ -185,7 +191,7 @@ export function mediaSessionMetadata(track, origin = '') {
   return {
     title: track.title,
     artist: track.artist,
-    album: 'Lucknow POV — Virtual Cafe',
+    album: 'CafeLuck — Virtual Cafe',
     artwork: [{
       src: `${origin}/assets/hero-video-poster.webp`,
       sizes: '1920x823',
@@ -434,6 +440,53 @@ function initCafePlayer() {
   // or the user visits another website in another tab/window. Only
   // header videos pause when hidden (battery), never the audio.
 
+  // Playlist selection: list button opens track list above player;
+  // tap a track to play it, current track highlighted.
+  const listBtn = document.getElementById('player-list');
+  const listPanel = document.getElementById('playlist-panel');
+  function reflectPlaylist() {
+    if (!listPanel) return;
+    listPanel.querySelectorAll('[data-track]').forEach((el) => {
+      const active = Number(el.dataset.track) === index;
+      el.classList.toggle('active', active);
+      el.setAttribute('aria-current', active ? 'true' : 'false');
+    });
+  }
+  if (listBtn && listPanel) {
+    listPanel.innerHTML = CAFE_TRACKS.map((t, i) =>
+      `<button type="button" class="playlist-item" data-track="${i}" aria-current="false">` +
+      `<i class="ph ph-music-note" aria-hidden="true"></i><span>${t.title}</span>` +
+      `<span class="playlist-artist">${t.artist}</span></button>`).join('');
+    const setOpen = (open) => {
+      listPanel.classList.toggle('hidden', !open);
+      listBtn.setAttribute('aria-expanded', String(open));
+      if (open) reflectPlaylist();
+    };
+    listBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setOpen(listPanel.classList.contains('hidden'));
+    });
+    listPanel.addEventListener('click', (e) => {
+      const item = e.target.closest('[data-track]');
+      if (!item) return;
+      setSoundPref(true);
+      load(Number(item.dataset.track));
+      started = true;
+      tryPlay({ fade: false });
+      reflectPlaylist();
+      setOpen(false);
+    });
+    document.addEventListener('click', (e) => {
+      if (!listPanel.classList.contains('hidden')
+          && !listPanel.contains(e.target) && e.target !== listBtn) setOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    });
+  }
+  const _load = load;
+  load = (i) => { _load(i); reflectPlaylist(); };
+
   // Shrink: collapse the translucent pill into a round button docked
   // bottom-right; tap it to expand back. State persists.
   const shrink = document.getElementById('player-shrink');
@@ -464,10 +517,10 @@ function initCafePlayer() {
  *  in all scenes; water sparkle/movement and plants/leaves in wind
  *  where present). `hero` is the poster / reduced-motion still. */
 export const MOODS = [
-  { id: 'indian', label: 'Indian', video: '/assets/cafe-header.mp4', hero: '/assets/hero-video-poster.webp', heroSm: '/assets/hero-video-poster-sm.webp', ambience: 'cafe-murmur.mp3' },
-  { id: 'italian', label: 'Lakeside', video: '/assets/lakeside-header.mp4', hero: '/assets/hero-lakeside.webp', heroSm: '/assets/hero-lakeside-sm.webp', ambience: 'lakeside-terrace.mp3' },
-  { id: 'parisian', label: 'Parisian', video: '/assets/parisian-header.mp4', hero: '/assets/hero-parisian.webp', heroSm: '/assets/hero-parisian-sm.webp', ambience: 'cafe-murmur.mp3' },
-  { id: 'emerald', label: 'Emerald', video: '/assets/emerald-header.mp4', hero: '/assets/hero-emerald.webp', heroSm: '/assets/hero-emerald-sm.webp', ambience: 'emerald-evening.mp3' },
+  { id: 'indian', label: 'Indian', video: '/assets/cafe-header.mp4', hero: '/assets/hero-video-poster.webp', heroSm: '/assets/hero-video-poster-960.webp', ambience: 'cafe-murmur.mp3' },
+  { id: 'italian', label: 'Lakeside', video: '/assets/lakeside-header.mp4', hero: '/assets/hero-lakeside.webp', heroSm: '/assets/hero-lakeside-960.webp', ambience: 'lakeside-terrace.mp3' },
+  { id: 'parisian', label: 'Parisian', video: '/assets/parisian-header.mp4', hero: '/assets/hero-parisian.webp', heroSm: '/assets/hero-parisian-960.webp', ambience: 'cafe-murmur.mp3' },
+  { id: 'emerald', label: 'Emerald', video: '/assets/emerald-header.mp4', hero: '/assets/hero-emerald.webp', heroSm: '/assets/hero-emerald-960.webp', ambience: 'emerald-evening.mp3' },
 ];
 
 export function nextMood(currentId) {
@@ -479,6 +532,7 @@ function initMoodToggle() {
   const button = document.getElementById('mood-toggle');
   const label = document.getElementById('mood-label');
   const hero = document.getElementById('hero-bg-img');
+  const backdrop = document.getElementById('hero-backdrop-img');
   const video = document.getElementById('hero-video');
   if (!button || !hero) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -511,7 +565,8 @@ function initMoodToggle() {
     hero.style.opacity = '0';
     const swap = () => {
       hero.src = mood.hero;
-      hero.srcset = `${mood.heroSm} 900w, ${mood.hero} 1600w`;
+      if (backdrop) backdrop.src = mood.heroSm;
+      hero.srcset = `${mood.heroSm} 960w, ${mood.hero} 1920w`;
       hero.style.opacity = '1';
     };
     if (reduced) swap(); else setTimeout(swap, 180);
@@ -617,19 +672,18 @@ function escapeHtml(value) {
     .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
 
-const PIN_SVG = `<svg class="h-10 w-10 opacity-30" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`;
+const PIN_SVG = `<i class="ph ph-map-pin text-4xl opacity-30" aria-hidden="true"></i>`;
 
-function cardHtml(place, { visited = false, selected = false, showEdit = true } = {}) {
+function cardHtml(place, { visited = false, selected = false } = {}) {
   const image = place.image_url
     ? `<img src="${escapeHtml(place.image_url)}" alt="${escapeHtml(place.name)}"
          class="absolute inset-0 h-full w-full object-cover" loading="lazy"
          referrerpolicy="no-referrer" onerror="this.remove()">`
     : '';
-  // Note/address always render (empty keeps the fixed-height slot) so
-  // every card is the same size; address truncates to 2 lines with
-  // the full text in the tooltip and behind Open in Maps.
-  const note = `<p class="card-note text-[13px]">${escapeHtml(place.note || '')}</p>`;
-  const address = `<p class="card-address text-xs opacity-60" title="${escapeHtml(place.address || '')}">${escapeHtml(place.address || '')}</p>`;
+  // Handwritten personal note instead of the address (Alien). Note
+  // always renders (empty keeps the fixed-height slot) so every card
+  // is the same size; address stays in the tooltip + Open in Maps.
+  const note = `<p class="card-note" title="${escapeHtml(place.address || '')}">${escapeHtml(place.note || '')}</p>`;
   const showOnMap = hasCoords(place)
     ? `<button class="card-menu-item" type="button" role="menuitem" data-show-on-map="${escapeHtml(place.id)}"><i class="ph ph-map-pin" aria-hidden="true"></i> Show on map</button>`
     : '';
@@ -642,11 +696,11 @@ function cardHtml(place, { visited = false, selected = false, showEdit = true } 
       <div class="flex items-start justify-between gap-2">
         <h2 class="card-title font-display font-semibold leading-snug">${escapeHtml(place.name)}</h2>
         <span class="flex shrink-0 flex-col items-end gap-1">
-          <span class="badge badge-secondary category-badge font-medium">${escapeHtml(place.category || 'Food')}</span>
+          <span class="badge badge-secondary category-badge font-medium"><i class="ph ph-diamond" aria-hidden="true"></i>${escapeHtml(place.category || 'Food')}</span>
           ${visited ? '<span class="badge badge-success badge-sm">Visited</span>' : ''}
         </span>
       </div>
-      ${note}${address}
+      ${note}
     </div>
     <div class="card-menu">
       <button class="card-menu-btn" type="button" data-card-menu="${escapeHtml(place.id)}"
@@ -658,7 +712,7 @@ function cardHtml(place, { visited = false, selected = false, showEdit = true } 
         <a class="card-menu-item" role="menuitem" href="${escapeHtml(place.maps_url)}"
            target="_blank" rel="noopener noreferrer"><i class="ph ph-navigation-arrow" aria-hidden="true"></i> Open in Maps</a>
         ${showOnMap}
-        ${showEdit ? `<button class="card-menu-item" type="button" role="menuitem" data-edit-place="${escapeHtml(place.id)}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</button>` : ''}
+        <button class="card-menu-item" type="button" role="menuitem" data-edit-place="${escapeHtml(place.id)}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</button>
         <button class="card-menu-item card-menu-delete" type="button" role="menuitem" data-delete-place="${escapeHtml(place.id)}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</button>
       </div>
     </div>
@@ -687,7 +741,7 @@ function markerElement(place, onClick, { visited = false, selected = false } = {
       <span class="lucknow-pov-marker-initial">${initial}</span>
       ${place.image_url ? `<img src="${escapeHtml(place.image_url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
     </span>
-    ${visited ? '<span class="lucknow-pov-marker-check" aria-hidden="true">✓</span>' : ''}
+    ${visited ? '<span class="lucknow-pov-marker-check" aria-hidden="true"><i class="ph ph-check"></i></span>' : ''}
     <span class="lucknow-pov-marker-label">${label}</span>`;
   el.addEventListener('click', () => onClick(place));
   return el;
@@ -887,7 +941,7 @@ function initVirtualCafe() {
         pendingChime = true;
         try {
           if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-            new Notification('Virtual Cafe — Lucknow POV', {
+            new Notification('Virtual Cafe — CafeLuck', {
               body: state.phase === 'break' ? 'Focus done. Break time.' : 'Break over. Back to focus.',
               tag: 'lucknow-pov-pomodoro',
             });
@@ -1014,7 +1068,6 @@ function init() {
     editTitle: document.getElementById('edit-modal-title'),
     mapToggle: document.getElementById('map-toggle'),
     mapTourWrap: document.getElementById('map-tour-wrap'),
-    editToggle: document.getElementById('edit-toggle'),
     deleteModal: document.getElementById('delete-modal'),
     deleteName: document.getElementById('delete-place-name'),
     deleteAlert: document.getElementById('delete-alert'),
@@ -1070,15 +1123,12 @@ function init() {
     try { localStorage.setItem('lucknow-pov-visited', JSON.stringify([...visited])); } catch {}
   };
   const origin = () => userLocation || { lat: LUCKNOW.lat, lng: LUCKNOW.lng };
-  let editVisible = true;
-  try {
-    editVisible = editButtonsVisibleFromStorage(
-      localStorage.getItem('lucknow-pov-edit-buttons'));
-  } catch { editVisible = true; }
+  // Edit-toggle pencil removed (Alien): Edit always lives in the card
+  // 3-dot menu; clear the old hidden pref so it can never stick.
+  try { localStorage.removeItem('lucknow-pov-edit-buttons'); } catch {}
   const cardState = (place) => ({
     visited: visited.has(place.id),
     selected: place.id === selectedId,
-    showEdit: editVisible,
   });
   const markers = new Map(); // place id -> { marker, place }
 
@@ -1103,27 +1153,6 @@ function init() {
       });
     }
   }
-
-  // Edit-button show/hide toggle: persisted; hiding removes the pencil
-  // from every card, the icon row stays inline and aligned.
-  function applyEditVisibility() {
-    if (!els.editToggle) return;
-    els.editToggle.setAttribute('aria-pressed', String(editVisible));
-    const label = editVisible ? 'Hide edit buttons' : 'Show edit buttons';
-    els.editToggle.title = label;
-    els.editToggle.setAttribute('aria-label', label);
-    els.editToggle.innerHTML =
-      `<i class="ph ${editVisible ? 'ph-pencil-simple' : 'ph-pencil-simple-slash'}" aria-hidden="true"></i>`;
-  }
-  els.editToggle?.addEventListener('click', () => {
-    editVisible = !editVisible;
-    try {
-      localStorage.setItem('lucknow-pov-edit-buttons', editVisible ? '1' : '0');
-    } catch { /* private mode */ }
-    applyEditVisibility();
-    render();
-  });
-  applyEditVisibility();
 
   // --- map (cards must keep working if the library/tiles fail) --------
   function initMap() {

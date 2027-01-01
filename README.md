@@ -1,7 +1,10 @@
-# Lucknow POV
+# CafeLuck
 
-A personal directory of places to visit in Lucknow — mainly uncommon eating
-spots that do not get reviewed much. Paste a Google Maps link, pick a
+<img src="https://lucknowpov.vercel.app/assets/icon-192.png" alt="CafeLuck icon" width="96" height="96">
+
+CafeLuck — Lucknow cafes worth visiting. A personal directory of cafes and
+places to visit in Lucknow — mainly uncommon eating spots that do not get
+reviewed much. Paste a Google Maps link, pick a
 category (default `Food`, or type your own), add your own note, and it shows
 up as a card plus a pin on a simple map window for planning a tour around
 the city. Sibling of Toolbin, same shape: static HTML + Vercel serverless
@@ -261,7 +264,7 @@ Cafe ambience (☕ toggle in the player pill, separate from music):
 evening), Mixkit Sound Effects Free License, licence proof in
 `AMBIENCE-LICENCE.md`, footer credit given. Tap-to-play, fade in/out,
 crossfades on mood switch, pauses when tab hidden.
-Cutout stickers (plant/cat/cup) decorate the UI only — section
+Cafe illustrations (plant/cat/cup) decorate the UI only — section
 headers and footer — never pasted over the header scene, which is one
 cohesive illustration/video. Seated-POV scene assets are being
 prepared separately; swapping them in per mood is a follow-up in the
@@ -290,11 +293,11 @@ WebAudio loop was removed once real tracks landed. Tracks live in
 via `api/music.js` (base64 route, same binary-push workaround as the
 header images; regenerate with `node scripts/build-music.mjs`).
 
-### Music credits (downloaded 2027-01-01)
+### Music credits (downloaded 2027-01-01, 10 tracks added 2027-01-02)
 
 All tracks by Kevin MacLeod (incompetech.com), licensed under
 [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
-Re-encoded from 256 kbps to 112 kbps for the web; no other changes.
+Re-encoded for the web (112 kbps first three, 80 kbps added ten); no other changes. Playlist list button in the player selects any of the 13 tracks.
 Bensound's free licence was checked and rejected (video-only);
 Incompetech CC BY allows website background use and redistribution
 with credit, which is given in the site footer and here.
@@ -304,6 +307,16 @@ with credit, which is given in the site footer and here.
 | "Casa Bossa Nova" — Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600012 | CC BY 4.0 |
 | "Backbay Lounge" — Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700068 | CC BY 4.0 |
 | "Bossa Antigua" — Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700069 | CC BY 4.0 |
+| "Lobby Time" — Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600054 | CC BY 4.0 |
+| "Local Forecast - Elevator" — Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300012 | CC BY 4.0 |
+| "Airport Lounge" — Kevin MacLeod | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Airport%20Lounge.mp3 | CC BY 4.0 |
+| "George Street Shuffle" — Kevin MacLeod | https://incompetech.com/music/royalty-free/mp3-royaltyfree/George%20Street%20Shuffle.mp3 | CC BY 4.0 |
+| "Cool Vibes" — Kevin MacLeod | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cool%20Vibes.mp3 | CC BY 4.0 |
+| "Jaunty Gumption" — Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300017 | CC BY 4.0 |
+| "Night on the Docks - Sax" — Kevin MacLeod | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Night%20on%20the%20Docks%20-%20Sax.mp3 | CC BY 4.0 |
+| "I Knew a Guy" — Kevin MacLeod | https://incompetech.com/music/royalty-free/mp3-royaltyfree/I%20Knew%20a%20Guy.mp3 | CC BY 4.0 |
+| "Wallpaper" — Kevin MacLeod | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Wallpaper.mp3 | CC BY 4.0 |
+| "Marty Gots a Plan" — Kevin MacLeod | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Marty%20Gots%20a%20Plan.mp3 | CC BY 4.0 |
 
 ## Tour mode, filter, sort, Luxury Cafes
 
