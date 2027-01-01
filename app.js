@@ -206,7 +206,8 @@ function initCafePlayer() {
 /** Header moods: each swaps the header scene + whole-site theme. */
 export const MOODS = [
   { id: 'indian', label: 'Indian', hero: '/assets/hero-video-poster.webp', heroSm: '/assets/hero-video-poster-sm.webp' },
-  { id: 'italian', label: 'Italian', hero: '/assets/hero-italian.webp', heroSm: '/assets/hero-italian-sm.webp' },
+  { id: 'italian', label: 'Lakeside', hero: '/assets/hero-lakeside.webp', heroSm: '/assets/hero-lakeside-sm.webp' },
+  { id: 'parisian', label: 'Parisian', hero: '/assets/hero-parisian.webp', heroSm: '/assets/hero-parisian-sm.webp' },
   { id: 'emerald', label: 'Emerald', hero: '/assets/hero-emerald.webp', heroSm: '/assets/hero-emerald-sm.webp' },
 ];
 
@@ -244,6 +245,16 @@ function initMoodToggle() {
   const saved = document.documentElement.dataset.mood || 'indian';
   apply(MOODS.find((m) => m.id === saved) || MOODS[0]);
   button.addEventListener('click', () => apply(nextMood(document.documentElement.dataset.mood)));
+  const scene = document.getElementById('cafe-scene');
+  if (scene && !reduced && window.matchMedia('(pointer: fine)').matches) {
+    scene.addEventListener('mousemove', (e) => {
+      const r = scene.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width - 0.5) * -14;
+      const y = ((e.clientY - r.top) / r.height - 0.5) * -8;
+      scene.style.setProperty('--px', `${x.toFixed(1)}px`);
+      scene.style.setProperty('--py', `${y.toFixed(1)}px`);
+    });
+  }
 }
 
 function escapeHtml(value) {

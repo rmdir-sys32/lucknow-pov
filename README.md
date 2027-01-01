@@ -228,9 +228,18 @@ background layer + title sign + Add place button, easy to swap.
 `localStorage`): Indian-Mediterranean (default; header is an 8s silent
 looping MP4 scene — cat, steam, counter, lamps — with poster fallback
 and poster-only under `prefers-reduced-motion`; decor layers hidden so
-nothing double-renders), Italian blue/white (cobalt/white/lemon, Amalfi
-hero), and Emerald (deep emerald/gold/cream hero). Each mood swaps the
-header scene and the whole-site daisyUI tokens. Video ships via
+nothing double-renders), Italian Lakeside (reference-photo scene: pasta table POV over a lake,
+cobalt/white/lemon; the earlier Amalfi hero stays in assets/ as an
+alternate), Parisian (reference-photo scene: checkered floor, blue
+mosaic tables, red accents), and Emerald (deep emerald/gold/cream). Each mood swaps the
+header scene and the whole-site daisyUI tokens. The header is
+immersive: the scene fills most of the first screen (you are sitting
+at the cafe table), directory below the fold, flat 2D mouse parallax
+on desktop, scroll cue into the directory. Motion follows Emil
+Kowalski-style polish (custom ease-out, press feedback, exact-property
+transitions) + daisyUI tokens; reduced-motion disables it all.
+Cafe ambience audio is prepared separately and not yet integrated
+(licence manifest pending) — immediate follow-up in the local copy. Video ships via
 `api/video.js` (base64 route; regenerate `node scripts/build-video.mjs`);
 the heavy GIF versions are deliberately not in the repo. Animations pause
 off-screen (IntersectionObserver) and are fully static under

@@ -26,9 +26,9 @@ test('volume clamps to 0..1 with a sane default', () => {
 
 import { MOODS, nextMood } from '../app.js';
 test('moods cycle indian -> italian -> emerald -> indian', () => {
-  assert.deepEqual(MOODS.map((m) => m.id), ['indian', 'italian', 'emerald']);
+  assert.deepEqual(MOODS.map((m) => m.id), ['indian', 'italian', 'parisian', 'emerald']);
   assert.equal(nextMood('indian').id, 'italian');
-  assert.equal(nextMood('italian').id, 'emerald');
+  assert.equal(nextMood('italian').id, 'parisian'); assert.equal(nextMood('parisian').id, 'emerald');
   assert.equal(nextMood('emerald').id, 'indian');
   assert.equal(nextMood('bogus').id, 'indian');
 });
