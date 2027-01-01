@@ -12,6 +12,7 @@ const VIDEOS = [
   { mood: 'lakeside', asset: 'lakeside-header.mp4' },
   { mood: 'parisian', asset: 'parisian-header.mp4' },
   { mood: 'emerald', asset: 'emerald-header.mp4' },
+  { mood: 'japanese', asset: 'japanese-header.mp4' },
 ];
 mkdirSync(new URL('../lib/video-data/', import.meta.url), { recursive: true });
 const imports = [];

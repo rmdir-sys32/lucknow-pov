@@ -521,6 +521,7 @@ export const MOODS = [
   { id: 'italian', label: 'Lakeside', video: '/assets/lakeside-header.mp4', hero: '/assets/hero-lakeside.webp', heroSm: '/assets/hero-lakeside-960.webp', ambience: 'lakeside-terrace.mp3' },
   { id: 'parisian', label: 'Parisian', video: '/assets/parisian-header.mp4', hero: '/assets/hero-parisian.webp', heroSm: '/assets/hero-parisian-960.webp', ambience: 'cafe-murmur.mp3' },
   { id: 'emerald', label: 'Emerald', video: '/assets/emerald-header.mp4', hero: '/assets/hero-emerald.webp', heroSm: '/assets/hero-emerald-960.webp', ambience: 'emerald-evening.mp3' },
+  { id: 'japanese', label: 'Japanese', video: '/assets/japanese-header.mp4', hero: '/assets/hero-japanese.webp', heroSm: '/assets/hero-japanese-960.webp', ambience: 'cafe-murmur.mp3' },
 ];
 
 export function nextMood(currentId) {

@@ -43,6 +43,10 @@
       "destination": "/api/video?mood=emerald"
     },
     {
+      "source": "/assets/japanese-header.mp4",
+      "destination": "/api/video?mood=japanese"
+    },
+    {
       "source": "/assets/music/emerald-evening.mp3",
       "destination": "/api/music-emerald-evening"
     },

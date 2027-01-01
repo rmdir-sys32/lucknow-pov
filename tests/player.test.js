@@ -30,17 +30,18 @@ test('volume clamps to 0..1 with a sane default', () => {
 
 import { MOODS, nextMood } from '../app.js';
 test('moods cycle indian -> italian -> emerald -> indian', () => {
-  assert.deepEqual(MOODS.map((m) => m.id), ['indian', 'italian', 'parisian', 'emerald']);
+  assert.deepEqual(MOODS.map((m) => m.id), ['indian', 'italian', 'parisian', 'emerald', 'japanese']);
   assert.equal(nextMood('indian').id, 'italian');
   assert.equal(nextMood('italian').id, 'parisian'); assert.equal(nextMood('parisian').id, 'emerald');
-  assert.equal(nextMood('emerald').id, 'indian');
+  assert.equal(nextMood('emerald').id, 'japanese');
+  assert.equal(nextMood('japanese').id, 'indian');
   assert.equal(nextMood('bogus').id, 'indian');
 });
 
 test('every mood header is animated with a poster still', () => {
   assert.deepEqual(MOODS.map((m) => m.video), [
     '/assets/cafe-header.mp4', '/assets/lakeside-header.mp4',
-    '/assets/parisian-header.mp4', '/assets/emerald-header.mp4',
+    '/assets/parisian-header.mp4', '/assets/emerald-header.mp4', '/assets/japanese-header.mp4',
   ]);
   assert.ok(MOODS.every((m) => m.hero.endsWith('.webp') && m.heroSm.endsWith('.webp')));
 });
