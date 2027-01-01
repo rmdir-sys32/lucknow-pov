@@ -13,7 +13,8 @@ API + Neon. No framework, no build step.
 
 ## Adding is public
 
-By Alien's choice, **anyone with the link can add places** — there is no
+By Alien's choice, **anyone with the link can add places and change
+place logos** (the Add/Change logo button on each card) — there is no
 password and no login. Guards against abuse instead:
 
 - Only Google Maps links are accepted (`maps.app.goo.gl`, `goo.gl/maps`,
@@ -22,37 +23,60 @@ password and no login. Guards against abuse instead:
 - Length caps: category 60, note 1000, name 200 characters.
 - The same Maps link cannot be added twice (409).
 - A honeypot form field silently drops bots that fill it.
-- Per-IP rate limit: 10 adds/hour, 30/day. IPs are HMAC-hashed in
-  `lucknow_pov.rate_limits`; raw IPs are never stored or returned.
+- Per-IP rate limit: 10 adds/logo-edits per hour, 30/day, shared across
+  both. IPs are HMAC-hashed in `lucknow_pov.rate_limits`; raw IPs are
+  never stored or returned.
+- Uploaded logos are magic-byte checked (PNG/JPG/WebP/GIF only, no SVG),
+  capped at 2 MB server-side, and served with `nosniff` + sandbox CSP.
 
 Residual risk: a determined human (or a botnet under the per-IP limits) can
-still add junk places, and there is no delete/edit UI yet — cleanup means
-deleting rows in Neon. If that becomes a problem, flipping to
-password-only adding is a small change: check a password field against an
-env var at the top of the POST branch in `api/places.js` and add the field
-back to the form in `index.html`.
+still add junk places or swap a place's logo for something else, and there
+is no delete UI yet — cleanup means deleting rows in Neon. If that becomes
+a problem, flipping to password-only adding/editing is a small change:
+check a password field against an env var at the top of the POST/PATCH
+branches in `api/places.js` and add the field back to the forms in
+`index.html`.
 
 ## How adding works
 
-`POST /api/places` with `{ maps_url, category?, note?, name?, image_url? }`.
-The server follows the Maps link (short links redirect to the full place
-URL) and best-effort extracts:
+`POST /api/places` with `{ maps_url, category?, note?, name?, image_url?,
+image_upload? }`. The server follows the Maps link (short links redirect
+to the full place URL) and best-effort extracts:
 
 - **Name / address** from the page's `og:title`, or the `/maps/place/<name>`
   segment of the resolved URL.
-- **Photo** from `og:image` / `twitter:image`. Verified live: share links
-  (`maps.app.goo.gl`, the kind the Maps app produces) return the real place
-  photo + name + address in og: tags to a link-preview user agent, so that
-  is what the fetcher sends. Generic Maps-icon and signed static-map
-  og:images are filtered out rather than stored.
+- **Photo**, in priority order: an uploaded logo, a pasted direct image
+  URL, the `lh3.googleusercontent.com` photo embedded in the final place
+  URL's `data=` parameter (`!6s<url-encoded photo>`, size suffix upsized
+  to `=w800-h800-k-no`), then `og:image` / `twitter:image`. Verified live:
+  share links (`maps.app.goo.gl`, the kind the Maps app produces) return
+  the real place photo + name + address to a link-preview user agent, so
+  that is what the fetcher sends. Generic Maps-icon, signed static-map,
+  and Maps *page* URLs are never stored as the image — that bug once left
+  McDonald and Mini Ladakh showing fallback initials; a pasted Maps page
+  link in the image field now has its embedded photo extracted, or is
+  rejected with a clear message.
 - **Coordinates** from the `!3d<lat>!4d<lng>` pin in the URL (preferred) or
   the `@<lat>,<lng>` map centre. Share links carry neither, so name+address
   is then geocoded via OpenStreetMap Nominatim (free, no key) and accepted
   only inside a Lucknow bounding box.
 
-Manual `name` / `image_url` in the form always win over fetched values.
+Manual `name` / logo in the form always win over fetched values.
 If the fetch fails, the place is still saved with no photo and the card
 shows a clean placeholder.
+
+## Logos: upload, paste, or change later
+
+Every card has an **Add logo** / **Change logo** button, and the Add place
+form has the same fields: upload a PNG/JPG/WebP/GIF (resized to max 512px
+in the browser, preview shown, 2 MB hard cap server-side) or paste a
+direct image URL. Uploaded bytes are stored in Neon
+(`places.image_data` + `image_content_type`) and served same-origin by
+`GET /api/image?id=<place id>` with immutable caching (the `?v=` in
+`image_url` changes on every edit). Image bytes are never included in
+`GET /api/places`. `PATCH /api/places` with `{ id, image_url? |
+image_upload? }` does the edit, under the same honeypot + rate-limit
+guards as adding.
 
 ### Honest limits of Maps image fetching
 
@@ -110,7 +134,9 @@ CREATE TABLE lucknow_pov.places (
   latitude    double precision,
   longitude   double precision,
   created_at  timestamptz NOT NULL DEFAULT now(),
-  updated_at  timestamptz NOT NULL DEFAULT now()
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  image_data         bytea,  -- uploaded logo bytes, served via /api/image
+  image_content_type text    -- sniffed MIME: png/jpeg/webp/gif only
 );
 
 CREATE TABLE lucknow_pov.rate_limits (
@@ -138,10 +164,12 @@ adding is public (see above).
 
 - `index.html` — page shell (daisyUI 5 + Tailwind 4 CDN, MapLibre CDN)
 - `app.js` — cards, search, category chips, map + pin sync, add form
-- `api/places.js` — GET/POST endpoint, guards, rate limit
+- `api/places.js` — GET/POST/PATCH endpoint, guards, rate limit
+- `api/image.js` — serves uploaded logo bytes from Neon
 - `lib/maps.js` — Maps URL allowlist, meta/coords extraction, fetching
+- `lib/image.js` — image URL validation, lh3 extraction, upload sniffing
 - `lib/db.js` — Neon HTTP SQL helper
-- `tests/places.test.js` — `node --test` (offline; fetch/DB stubbed)
+- `tests/*.test.js` — `node --test` (offline; fetch/DB stubbed)
 - `scripts/dev-server.mjs` — local static + API server
 
 ## Tour mode, filter, sort, Luxury Cafes

@@ -130,6 +130,7 @@ function cardHtml(place, { visited = false, selected = false } = {}) {
         <a class="btn btn-neutral btn-sm" href="${escapeHtml(place.maps_url)}"
            target="_blank" rel="noopener noreferrer">Open in Maps</a>
         ${showOnMap}
+        <button class="btn btn-ghost btn-sm" type="button" data-edit-logo="${escapeHtml(place.id)}">${place.image_url ? 'Change logo' : 'Add logo'}</button>
       </div>
     </div>
   </article>`;
@@ -163,6 +164,70 @@ function markerElement(place, onClick, { visited = false, selected = false } = {
   return el;
 }
 
+/**
+ * Logo file picker shared by the add form and the edit-logo modal.
+ * Validates type, resizes to max 512px on a canvas (GIFs pass through
+ * untouched so they stay animated), shows a round preview, and exposes
+ * the processed file as base64 for the JSON API. The server re-checks
+ * magic bytes and size; this is about keeping uploads small and honest.
+ */
+function createLogoPicker(fileInput, previewImg) {
+  let upload = null; // { data: base64 } once a file is processed
+  let previewUrl = null;
+  const clear = () => {
+    upload = null;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+    previewImg.classList.add('hidden');
+    previewImg.removeAttribute('src');
+  };
+  fileInput.addEventListener('change', async () => {
+    clear();
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    try {
+      if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
+        throw new Error('only PNG, JPG, WebP or GIF images are allowed (no SVG)');
+      }
+      if (file.size > 10 * 1024 * 1024) throw new Error('image is too large — keep it under 10 MB');
+      let blob = file;
+      if (file.type === 'image/gif') {
+        if (file.size > 2 * 1024 * 1024) throw new Error('GIF is too large — keep it under 2 MB');
+      } else {
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close?.();
+        // PNG keeps logo transparency; everything else becomes JPEG.
+        blob = await new Promise((resolve) =>
+          canvas.toBlob(resolve, file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.85));
+        if (!blob) throw new Error('could not process that image');
+      }
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      upload = { data: String(dataUrl).split(',')[1] };
+      previewUrl = URL.createObjectURL(blob);
+      previewImg.src = previewUrl;
+      previewImg.classList.remove('hidden');
+    } catch (error) {
+      fileInput.value = '';
+      clear();
+      alert(error.message || 'could not use that image');
+    }
+  });
+  return {
+    getUpload: () => upload,
+    reset() { fileInput.value = ''; clear(); },
+  };
+}
+
 function init() {
   const els = {
     search: document.getElementById('search'),
@@ -190,7 +255,22 @@ function init() {
     tourRandom: document.getElementById('tour-random'),
     tourLocate: document.getElementById('tour-locate'),
     tourReset: document.getElementById('tour-reset'),
+    logoModal: document.getElementById('logo-modal'),
+    logoForm: document.getElementById('logo-form'),
+    logoAlert: document.getElementById('logo-alert'),
+    logoAlertText: document.getElementById('logo-alert-text'),
+    logoSubmit: document.getElementById('logo-submit'),
+    logoTitle: document.getElementById('logo-modal-title'),
   };
+  const addLogoPicker = createLogoPicker(
+    document.getElementById('f-logo-file'),
+    document.getElementById('f-logo-preview'),
+  );
+  const editLogoPicker = createLogoPicker(
+    document.getElementById('l-logo-file'),
+    document.getElementById('l-logo-preview'),
+  );
+  let logoPlaceId = null;
 
   let places = [];
   let activeCategory = 'All';
@@ -417,12 +497,21 @@ function init() {
   });
   const onCardClick = (event) => {
     if (event.target.closest('[data-open-add]')) return els.modal.showModal();
-    const showButton = event.target.closest('[data-show-on-map]');
     const card = event.target.closest('[data-place-id]');
     if (!card) return;
-    if (!showButton) return;
     const place = places.find((p) => p.id === card.dataset.placeId);
-    if (place) showOnMap(place);
+    if (!place) return;
+    if (event.target.closest('[data-edit-logo]')) {
+      logoPlaceId = place.id;
+      els.logoTitle.textContent = place.image_url
+        ? `Change logo — ${place.name}`
+        : `Add a logo — ${place.name}`;
+      els.logoAlert.classList.add('hidden');
+      els.logoForm.reset();
+      editLogoPicker.reset();
+      return els.logoModal.showModal();
+    }
+    if (event.target.closest('[data-show-on-map]')) showOnMap(place);
   };
   els.cards.addEventListener('click', onCardClick);
   els.luxuryCards.addEventListener('click', onCardClick);
@@ -504,6 +593,7 @@ function init() {
           note: value('f-note'),
           name: value('f-name'),
           image_url: value('f-image-url'),
+          image_upload: addLogoPicker.getUpload() || undefined,
           website: value('f-website'),
         }),
       });
@@ -513,6 +603,7 @@ function init() {
       activeCategory = 'All';
       els.search.value = '';
       els.form.reset();
+      addLogoPicker.reset();
       document.getElementById('f-category').value = 'Food';
       els.modal.close();
       render({ fitMap: true });
@@ -522,6 +613,48 @@ function init() {
     } finally {
       els.submit.disabled = false;
       els.submit.textContent = 'Add place';
+    }
+  });
+
+  document.getElementById('logo-cancel').addEventListener('click', () => els.logoModal.close());
+  els.logoForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    els.logoAlert.classList.add('hidden');
+    const value = (id) => document.getElementById(id).value.trim();
+    const upload = editLogoPicker.getUpload();
+    if (!upload && !value('l-image-url')) {
+      els.logoAlertText.textContent = 'Upload a logo or paste an image URL first.';
+      els.logoAlert.classList.remove('hidden');
+      return;
+    }
+    els.logoSubmit.disabled = true;
+    els.logoSubmit.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Saving…';
+    try {
+      const response = await fetch('/api/places', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: logoPlaceId,
+          image_url: value('l-image-url'),
+          image_upload: upload || undefined,
+          website: value('l-website'),
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || `could not save logo (HTTP ${response.status})`);
+      if (data.place) {
+        places = places.map((p) => (p.id === data.place.id ? data.place : p));
+      }
+      els.logoForm.reset();
+      editLogoPicker.reset();
+      els.logoModal.close();
+      render();
+    } catch (error) {
+      els.logoAlertText.textContent = error.message;
+      els.logoAlert.classList.remove('hidden');
+    } finally {
+      els.logoSubmit.disabled = false;
+      els.logoSubmit.textContent = 'Save logo';
     }
   });
 

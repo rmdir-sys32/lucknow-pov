@@ -126,9 +126,15 @@ function fakeDb({ rateCounts = { last_hour: 0, last_day: 0 }, duplicate = false 
     if (sql.includes('rate_limits') && sql.includes('SELECT')) return [rateCounts];
     if (sql.includes('INSERT INTO lucknow_pov.places')) {
       return duplicate ? [] : [{
-        id: 'id-1', name: params[0], maps_url: params[1], image_url: params[2],
-        category: params[3], note: params[4], address: params[5],
-        latitude: params[6], longitude: params[7],
+        id: params[0], name: params[1], maps_url: params[2], image_url: params[3],
+        category: params[6], note: params[7], address: params[8],
+        latitude: params[9], longitude: params[10],
+      }];
+    }
+    if (sql.includes('UPDATE lucknow_pov.places')) {
+      return [{
+        id: params[0], name: 'Existing', image_url: params[1],
+        category: 'Food', note: null, maps_url: 'https://maps.app.goo.gl/AbC123',
       }];
     }
     if (sql.includes('WHERE maps_url')) return [{ id: 'existing', maps_url: params[0] }];
@@ -236,6 +242,7 @@ test('GET returns places and never selects ip_hash', async () => {
   assert.equal(res.statusCode, 200);
   assert.deepEqual(res.body, { places: [] });
   assert.ok(!calls[0].sql.includes('ip_hash'));
+  assert.ok(!calls[0].sql.includes('image_data')); // bytes never in the list
 });
 
 // --- frontend helpers (filter + marker sync inputs) -----------------------

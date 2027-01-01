@@ -141,18 +141,30 @@
                   placeholder="Why this place? What to order? Who told you about it?"></textarea>
       </fieldset>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <fieldset class="fieldset">
-          <legend class="fieldset-legend">Name (optional)</legend>
-          <input id="f-name" class="input w-full" type="text" maxlength="200"
-                 placeholder="Overrides the fetched name" autocomplete="off">
-        </fieldset>
-        <fieldset class="fieldset">
-          <legend class="fieldset-legend">Image URL (optional)</legend>
-          <input id="f-image-url" class="input w-full" type="url"
-                 placeholder="https://…" autocomplete="off">
-        </fieldset>
-      </div>
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Name (optional)</legend>
+        <input id="f-name" class="input w-full" type="text" maxlength="200"
+               placeholder="Overrides the fetched name" autocomplete="off">
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Logo / photo (optional)</legend>
+        <div class="flex items-center gap-3">
+          <img id="f-logo-preview" alt="Logo preview"
+               class="hidden h-14 w-14 shrink-0 rounded-full border-2 border-base-100 object-cover shadow">
+          <input id="f-logo-file" class="file-input w-full" type="file"
+                 accept="image/png,image/jpeg,image/webp,image/gif">
+        </div>
+        <p class="label">Upload the place logo — PNG, JPG, WebP or GIF. It is resized for you.
+          Leave empty to use the photo fetched from Maps.</p>
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">…or paste an image URL (optional)</legend>
+        <input id="f-image-url" class="input w-full" type="url"
+               placeholder="https://…/logo.png" autocomplete="off">
+        <p class="label">A direct image link, not a Google Maps page link.</p>
+      </fieldset>
 
       <!-- Honeypot: hidden from people, bots fill it and get dropped. -->
       <div class="absolute -left-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
@@ -162,6 +174,48 @@
       <div class="modal-action">
         <button class="btn btn-ghost" type="button" id="add-cancel">Cancel</button>
         <button class="btn btn-primary" type="submit" id="add-submit">Add place</button>
+      </div>
+    </form>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Close">close</button></form>
+</dialog>
+
+<dialog id="logo-modal" class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box max-h-[92dvh] overflow-y-auto">
+    <h3 class="text-lg font-bold" id="logo-modal-title">Add a logo</h3>
+    <p class="text-sm opacity-70 mt-1">Upload the logo or photo for this place, or paste a direct image URL. It shows on the card and as the round map marker.</p>
+
+    <div id="logo-alert" role="alert" class="alert alert-error alert-soft mt-3 hidden">
+      <span id="logo-alert-text"></span>
+    </div>
+
+    <form id="logo-form" class="flex flex-col gap-3 mt-4">
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Logo / photo</legend>
+        <div class="flex items-center gap-3">
+          <img id="l-logo-preview" alt="Logo preview"
+               class="hidden h-14 w-14 shrink-0 rounded-full border-2 border-base-100 object-cover shadow">
+          <input id="l-logo-file" class="file-input w-full" type="file"
+                 accept="image/png,image/jpeg,image/webp,image/gif">
+        </div>
+        <p class="label">PNG, JPG, WebP or GIF. Resized for you before upload.</p>
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">…or paste an image URL</legend>
+        <input id="l-image-url" class="input w-full" type="url"
+               placeholder="https://…/logo.png" autocomplete="off">
+        <p class="label">A direct image link, not a Google Maps page link.</p>
+      </fieldset>
+
+      <!-- Honeypot: hidden from people, bots fill it and get dropped. -->
+      <div class="absolute -left-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
+        <label>Website<input id="l-website" type="text" tabindex="-1" autocomplete="off"></label>
+      </div>
+
+      <div class="modal-action">
+        <button class="btn btn-ghost" type="button" id="logo-cancel">Cancel</button>
+        <button class="btn btn-primary" type="submit" id="logo-submit">Save logo</button>
       </div>
     </form>
   </div>

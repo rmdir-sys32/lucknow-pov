@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import handler from '../api/places.js';
+import imageHandler from '../api/image.js';
 
 if (!process.env.MICRO_PROJECTS_DATABASE_URL && existsSync('.env.local')) {
   for (const line of readFileSync('.env.local', 'utf8').split('\n')) {
@@ -20,7 +21,7 @@ const port = Number(process.env.PORT || 3000);
 
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/api/places') {
+  if (url.pathname === '/api/places' || url.pathname === '/api/image') {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const raw = Buffer.concat(chunks).toString();
@@ -32,7 +33,8 @@ createServer(async (req, res) => {
       res.end(JSON.stringify(payload));
       return res;
     };
-    return handler(req, res);
+    res.send = (payload) => { res.end(payload); return res; };
+    return (url.pathname === '/api/image' ? imageHandler : handler)(req, res);
   }
   const path = normalize(join(process.cwd(), url.pathname === '/' ? 'index.html' : url.pathname));
   if (!path.startsWith(process.cwd())) { res.statusCode = 403; return res.end(); }
