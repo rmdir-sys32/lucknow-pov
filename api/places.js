@@ -32,7 +32,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { neonQuery } from '../lib/db.js';
 import { validateMapsUrl, fetchMapsMeta, coordsFromUrl } from '../lib/maps.js';
-import { validateImageUrl, decodeUpload, byteaParam } from '../lib/image.js';
+import { validateLogoLink, fetchImageFromUrl, decodeUpload, byteaParam } from '../lib/image.js';
 import { geocodePlace } from '../lib/geocode.js';
 
 export const PLACE_COLUMNS = [
@@ -95,7 +95,7 @@ export function parseImageInput(body) {
   }
   const manual = cleanText(body.image_url, LIMITS.image_url);
   if (!manual) return { upload: null, imageUrl: null };
-  const validated = validateImageUrl(manual);
+  const validated = validateLogoLink(manual);
   if (validated.error) return { error: validated.error };
   return { upload: null, imageUrl: validated.url };
 }
@@ -167,7 +167,7 @@ export function mergeEdit(existing, edits, image, meta = null) {
   if (image.upload) {
     merged.image_url = `/api/image?id=${existing.id}&v=${Date.now()}`;
     merged.image_content_type = image.upload.contentType;
-    merged.image_source = 'upload';
+    merged.image_source = image.source || 'upload';
     merged.replace_image_data = true;
     merged.image_data_param = byteaParam(image.upload.bytes);
   } else if (image.imageUrl) {
@@ -188,9 +188,18 @@ export function mergeEdit(existing, edits, image, meta = null) {
 export function createHandler({
   query = neonQuery,
   fetchMeta = fetchMapsMeta,
+  fetchImage = fetchImageFromUrl,
   geocode = geocodePlace,
   env = process.env,
 } = {}) {
+  // A pasted logo link is fetched + stored as bytes (image_source 'url'),
+  // never hotlinked. Failure = clear error, nothing saved.
+  async function resolveImage(image) {
+    if (!image.imageUrl) return image;
+    const fetched = await fetchImage(image.imageUrl);
+    if (fetched.error) return { error: fetched.error };
+    return { upload: fetched, imageUrl: null, source: 'url' };
+  }
   return async function handler(request, response) {
     response.setHeader('Cache-Control', 'no-store');
 
@@ -268,6 +277,9 @@ export function createHandler({
           return response.status(404).json({ error: 'place not found' });
         }
 
+        const resolved = await resolveImage(image);
+        if (resolved.error) return response.status(400).json({ error: resolved.error });
+
         let meta = null;
         if (edits.maps_url && edits.maps_url !== existing.maps_url) {
           const clash = await query(
@@ -298,7 +310,7 @@ export function createHandler({
           }
         }
 
-        const merged = mergeEdit(existing, edits, image, meta);
+        const merged = mergeEdit(existing, edits, resolved, meta);
         const updated = await query(
           `UPDATE lucknow_pov.places
               SET name = $1, maps_url = $2, image_url = $3, category = $4,
@@ -350,6 +362,11 @@ export function createHandler({
     const limited = await checkRateLimit();
     if (limited) return limited;
 
+    const resolvedImage = await resolveImage(image);
+    if (resolvedImage.error) {
+      return response.status(400).json({ error: resolvedImage.error });
+    }
+
     // --- best-effort details from Maps; failure never blocks saving ----
     let meta = { name: null, image_url: null, address: null, latitude: null, longitude: null };
     try {
@@ -376,9 +393,9 @@ export function createHandler({
     // The id is generated here so an upload's image_url can point at
     // /api/image?id=<id> in the same insert that stores the bytes.
     const id = randomUUID();
-    const image_url = image.upload
+    const image_url = resolvedImage.upload
       ? `/api/image?id=${id}&v=${Date.now()}`
-      : image.imageUrl || meta.image_url || null;
+      : meta.image_url || null;
 
     // --- insert; duplicate maps_url -> friendly 409, no second row -----
     try {
@@ -391,10 +408,10 @@ export function createHandler({
          RETURNING ${PLACE_COLUMNS.join(', ')}`,
         [
           id, name, maps_url, image_url,
-          image.upload ? byteaParam(image.upload.bytes) : null,
-          image.upload ? image.upload.contentType : null,
+          resolvedImage.upload ? byteaParam(resolvedImage.upload.bytes) : null,
+          resolvedImage.upload ? resolvedImage.upload.contentType : null,
           category, note, meta.address, meta.latitude, meta.longitude,
-          image.upload ? 'upload' : image.imageUrl ? 'url'
+          resolvedImage.upload ? (resolvedImage.source || 'upload') : false ? 'url'
             : meta.image_url ? 'fetched' : null,
         ],
       );

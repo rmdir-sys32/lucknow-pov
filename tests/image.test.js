@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   validateImageUrl, extractGooglePhotoUrl, sniffImageType, decodeUpload,
-  MAX_UPLOAD_BYTES,
+  validateLogoLink, fetchImageFromUrl, isPrivateIp, MAX_UPLOAD_BYTES,
 } from '../lib/image.js';
 import { parseMeta, fetchMapsMeta } from '../lib/maps.js';
 import { createHandler, parseImageInput } from '../api/places.js';
@@ -194,7 +194,12 @@ test('POST with uploaded logo stores bytes and points image_url at /api/image', 
 
 test('POST rejects a Maps page URL pasted as image, extracts embedded photo', async () => {
   const { query } = fakeDb();
-  const handler = createHandler({ query, fetchMeta: stubMeta, env: {} });
+  const handler = createHandler({
+    query, fetchMeta: stubMeta, env: {},
+    fetchImage: async (url) => url.includes('lh3.googleusercontent.com')
+      ? { bytes: PNG_1PX, contentType: 'image/png' }
+      : { error: 'unexpected fetch' },
+  });
   const bad = mockResponse();
   await handler(post({
     maps_url: 'https://maps.app.goo.gl/AbC123',
@@ -209,12 +214,15 @@ test('POST rejects a Maps page URL pasted as image, extracts embedded photo', as
     image_url: MCDONALD_PAGE_URL,
   }), good);
   assert.equal(good.statusCode, 201);
-  assert.ok(good.body.place.image_url.includes('lh3.googleusercontent.com'));
+  assert.match(good.body.place.image_url, /^\/api\/image\?id=/); // extracted photo stored
 });
 
 test('PATCH changes a logo by upload or URL, with guards', async () => {
   const { query, calls } = fakeDb();
-  const handler = createHandler({ query, fetchMeta: stubMeta, env: {} });
+  const handler = createHandler({
+    query, fetchMeta: stubMeta, env: {},
+    fetchImage: async () => ({ bytes: PNG_1PX, contentType: 'image/png' }),
+  });
   const id = 'f8ef8309-27d5-4edc-a348-48cda8a17df3';
 
   const byUpload = mockResponse();
@@ -229,7 +237,11 @@ test('PATCH changes a logo by upload or URL, with guards', async () => {
   const byUrl = mockResponse();
   await handler(patch({ id, image_url: 'https://example.com/logo.png' }), byUrl);
   assert.equal(byUrl.statusCode, 200);
-  assert.equal(byUrl.body.place.image_url, 'https://example.com/logo.png');
+  // Pasted link is fetched + stored, never hotlinked.
+  assert.match(byUrl.body.place.image_url, /^\/api\/image\?id=/);
+  const urlUpdate = calls.filter((c) => c.sql.includes('UPDATE lucknow_pov.places')).at(-1);
+  assert.equal(urlUpdate.params[9], 'url');
+  assert.ok(urlUpdate.params[11].startsWith('\\x89504e47'));
 
   const bot = mockResponse();
   await handler(patch({ id, image_url: 'https://example.com/x.png', website: 'spam' }), bot);
@@ -293,4 +305,55 @@ test('GET /api/image serves stored bytes with safe headers', async () => {
   const badId = mockResponse();
   await handler({ method: 'GET', url: '/api/image?id=../../etc', headers: {} }, badId);
   assert.equal(badId.statusCode, 400);
+});
+
+
+test('validateLogoLink: http/https only, private hosts rejected', () => {
+  assert.ok(validateLogoLink('https://example.com/logo.png').url);
+  assert.ok(validateLogoLink('http://example.com/logo.png').url);
+  for (const bad of [
+    'https://localhost/logo.png', 'https://127.0.0.1/logo.png',
+    'https://192.168.1.5/logo.png', 'https://10.0.0.2/logo.png',
+    'https://[::1]/logo.png', 'https://intranet/logo.png',
+    'ftp://example.com/logo.png', 'https://example.com/logo.svg',
+    'https://user:pass@example.com/logo.png',
+  ]) assert.ok(validateLogoLink(bad).error, bad);
+  assert.equal(isPrivateIp('8.8.8.8'), false);
+  assert.equal(isPrivateIp('172.16.0.1'), true);
+});
+
+test('fetchImageFromUrl: stores bytes, guards redirects/DNS/type/size', async () => {
+  const publicDns = async () => [{ address: '93.184.216.34' }];
+  const okFetch = async () => new Response(PNG_1PX, {
+    status: 200, headers: { 'content-type': 'image/png' },
+  });
+  const ok = await fetchImageFromUrl('https://example.com/logo.png', okFetch, publicDns);
+  assert.equal(ok.contentType, 'image/png');
+  assert.ok(ok.bytes.equals(PNG_1PX));
+
+  const privateDns = async () => [{ address: '127.0.0.1' }];
+  assert.ok((await fetchImageFromUrl('https://example.com/logo.png', okFetch, privateDns)).error);
+
+  const redirectPrivate = async () => new Response(null, {
+    status: 302, headers: { location: 'https://127.0.0.1/secret.png' },
+  });
+  assert.ok((await fetchImageFromUrl('https://example.com/logo.png', redirectPrivate, publicDns)).error);
+
+  const htmlFetch = async () => new Response('<html></html>', {
+    status: 200, headers: { 'content-type': 'text/html' },
+  });
+  assert.ok((await fetchImageFromUrl('https://example.com/logo.png', htmlFetch, publicDns)).error);
+
+  const svgFetch = async () => new Response('<svg></svg>', {
+    status: 200, headers: { 'content-type': 'image/svg+xml' },
+  });
+  assert.ok((await fetchImageFromUrl('https://example.com/logo', svgFetch, publicDns)).error);
+
+  const bigFetch = async () => new Response(Buffer.alloc(MAX_UPLOAD_BYTES + 1), {
+    status: 200, headers: { 'content-type': 'image/png' },
+  });
+  assert.ok((await fetchImageFromUrl('https://example.com/big.png', bigFetch, publicDns)).error);
+
+  const missingFetch = async () => new Response('nope', { status: 404 });
+  assert.ok((await fetchImageFromUrl('https://example.com/x.png', missingFetch, publicDns)).error);
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CAFE_TRACKS, clampVolume, nextTrackIndex } from '../app.js';
+import { CAFE_TRACKS, clampVolume, nextTrackIndex, seekTimeFromRatio, formatTrackTime } from '../app.js';
 
 test('playlist has the three credited cafe tracks', () => {
   assert.equal(CAFE_TRACKS.length, 3);
@@ -46,4 +46,16 @@ test('autoplay sound pref: on unless explicitly paused', () => {
   assert.equal(soundPrefFromStorage(null), true);
   assert.equal(soundPrefFromStorage('on'), true);
   assert.equal(soundPrefFromStorage('off'), false);
+});
+
+
+test('seek: ratio maps to track time, clamped', () => {
+  assert.equal(seekTimeFromRatio(0.5, 200), 100);
+  assert.equal(seekTimeFromRatio(0, 200), 0);
+  assert.equal(seekTimeFromRatio(1, 200), 200);
+  assert.equal(seekTimeFromRatio(2, 200), 200);
+  assert.equal(seekTimeFromRatio(-1, 200), 0);
+  assert.equal(seekTimeFromRatio(0.5, NaN), 0);
+  assert.equal(formatTrackTime(65), '1:05');
+  assert.equal(formatTrackTime(0), '0:00');
 });

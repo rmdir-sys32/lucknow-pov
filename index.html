@@ -13,6 +13,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- daisyUI 5 + Tailwind CSS 4 (CDN build, no build step) -->
 <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
+<!-- Phosphor Icons (regular weight) for all buttons -->
+<link href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" rel="stylesheet" type="text/css">
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 <!-- MapLibre GL JS: the map engine @mapcn/map wraps, used directly so
      this stays plain HTML (mapcn itself needs React + shadcn). -->
@@ -249,7 +251,11 @@
   .cafe-player.playing .eq-bars i:nth-child(3) { animation-delay: -.6s; }
   .cafe-player.playing .eq-bars i:nth-child(4) { animation-delay: -.15s; }
   @keyframes eq-bounce { from { height: 4px; } to { height: 14px; } }
-  .player-progress { height: 3px; border-radius: 9999px; background: rgb(247 234 210 / .25); overflow: hidden; }
+  .player-progress { position: relative; height: 3px; border-radius: 9999px; background: rgb(247 234 210 / .25); cursor: pointer; touch-action: none; }
+  /* Touch-friendly hit area around the thin progress bar. */
+  .player-progress::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; bottom: -12px; }
+  .player-progress:focus-visible { outline: 3px solid var(--color-secondary); outline-offset: 4px; }
+  .player-progress i { border-radius: 9999px; pointer-events: none; }
   .player-progress i { display: block; height: 100%; width: 0; background: #e9b44c; }
 
   /* Mediterranean patterned-tile strip (terracotta/brass diamonds) */
@@ -530,6 +536,20 @@
   .pomodoro .btn:focus-visible, #virtual-cafe-exit:focus-visible,
   #virtual-cafe-open:focus-visible { outline: 3px solid var(--color-secondary); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .pomodoro-progress i { transition: none; } }
+
+  /* Phosphor icons in buttons: one weight, aligned with labels. */
+  .btn .ph { font-size: 1.05rem; line-height: 1; flex: none; }
+  .btn-circle .ph { font-size: 1.1rem; }
+  /* Smaller cards, one continuous arched top boundary: image flush
+     with card top/side edges, card + image share the same arch
+     radius, card overflow hidden, border follows the arch. No inset
+     gap, no square corner, no double curve, no cream wedge. */
+  .place-card { border-radius: 999px 999px 6px 6px; overflow: hidden; }
+  .place-card-figure { margin: 0; border: 0; box-shadow: none;
+    border-radius: 999px 999px 0 0; overflow: hidden; aspect-ratio: 16 / 8; }
+  .place-card .card-body { padding: .8rem .9rem .9rem; gap: .35rem; }
+  .place-card .card-title { font-size: 1rem; }
+  .place-card .card-actions .btn { min-height: 40px; }
 </style>
 </head>
 <body class="bg-base-200 min-h-screen">
@@ -555,8 +575,8 @@
     </div>
     <div class="flex flex-col sm:flex-row gap-2 shrink-0 mt-2">
       <button id="virtual-cafe-open" class="btn plaque-btn" type="button"
-              aria-label="Enter Virtual Cafe: full-window cafe with pomodoro timer">☕ Virtual Cafe</button>
-      <button id="add-open" class="btn plaque-btn" type="button">+ Add place</button>
+              aria-label="Enter Virtual Cafe: full-window cafe with pomodoro timer"><i class="ph ph-armchair" aria-hidden="true"></i> Virtual Cafe</button>
+      <button id="add-open" class="btn plaque-btn" type="button"><i class="ph ph-plus" aria-hidden="true"></i> Add place</button>
     </div>
   </div>
   <div class="scroll-cue" aria-hidden="true">scroll · enter ↓</div>
@@ -567,9 +587,9 @@
     <div class="pomodoro-progress" aria-hidden="true"><i id="pomodoro-progress-bar"></i></div>
     <div class="flex items-center gap-2">
       <button id="pomodoro-toggle" class="btn btn-secondary btn-sm" type="button"
-              aria-label="Start pomodoro timer" aria-pressed="false">Start</button>
+              aria-label="Start pomodoro timer" aria-pressed="false"><i class="ph ph-play" aria-hidden="true"></i> <span id="pomodoro-toggle-label">Start</span></button>
       <button id="pomodoro-reset" class="btn btn-ghost btn-sm" type="button"
-              aria-label="Reset pomodoro timer">Reset</button>
+              aria-label="Reset pomodoro timer"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i> Reset</button>
     </div>
     <div class="pomodoro-presets flex items-center gap-1.5" role="group" aria-label="Pomodoro preset">
       <button class="btn btn-ghost btn-xs" type="button" data-preset="15/3" aria-pressed="false">15/3</button>
@@ -579,7 +599,7 @@
     <div id="pomodoro-sessions" class="pomodoro-sessions">Session 1 · 0 done</div>
   </div>
   <button id="virtual-cafe-exit" class="btn plaque-btn virtual-cafe-ui" type="button"
-          aria-label="Exit Virtual Cafe">✕ Exit</button>
+          aria-label="Exit Virtual Cafe"><i class="ph ph-x" aria-hidden="true"></i> Exit</button>
   <div class="tile-strip" aria-hidden="true"></div>
 </header>
 
@@ -605,7 +625,7 @@
 
   <div class="flex items-center justify-between gap-2">
     <h2 class="section-heading flex items-center gap-2"><img class="sticker hidden sm:inline-block h-9 w-auto align-middle" src="/assets/plant.webp" alt=""> Map &amp; tour <span class="ornament" aria-hidden="true"><span class="ornament-dot"></span></span></h2>
-    <button id="map-toggle" class="btn btn-outline btn-sm" type="button" aria-expanded="true" aria-controls="map-tour-wrap">Hide map</button>
+    <button id="map-toggle" class="btn btn-outline btn-sm" type="button" aria-expanded="true" aria-controls="map-tour-wrap"><i class="ph ph-eye-slash" aria-hidden="true"></i> <span id="map-toggle-label">Hide map</span></button>
   </div>
 
   <div id="map-tour-wrap" class="flex flex-col gap-4">
@@ -618,12 +638,12 @@
     <div class="card-body p-3 sm:p-4 gap-2">
       <div class="flex flex-wrap items-center gap-2">
         <span class="font-bold text-sm mr-1">Tour</span>
-        <button id="tour-start" class="btn btn-neutral btn-sm" type="button">Start tour</button>
-        <button id="tour-next" class="btn btn-outline btn-sm" type="button">Next closest</button>
-        <button id="tour-visited" class="btn btn-outline btn-sm" type="button">Mark visited</button>
-        <button id="tour-random" class="btn btn-outline btn-sm" type="button">Random spot</button>
-        <button id="tour-locate" class="btn btn-ghost btn-sm" type="button">Locate me</button>
-        <button id="tour-reset" class="btn btn-ghost btn-sm" type="button">Reset</button>
+        <button id="tour-start" class="btn btn-neutral btn-sm" type="button"><i class="ph ph-flag-checkered" aria-hidden="true"></i> Start tour</button>
+        <button id="tour-next" class="btn btn-outline btn-sm" type="button"><i class="ph ph-navigation-arrow" aria-hidden="true"></i> Next closest</button>
+        <button id="tour-visited" class="btn btn-outline btn-sm" type="button"><i class="ph ph-check" aria-hidden="true"></i> Mark visited</button>
+        <button id="tour-random" class="btn btn-outline btn-sm" type="button"><i class="ph ph-shuffle" aria-hidden="true"></i> Random spot</button>
+        <button id="tour-locate" class="btn btn-ghost btn-sm" type="button"><i class="ph ph-crosshair" aria-hidden="true"></i> Locate me</button>
+        <button id="tour-reset" class="btn btn-ghost btn-sm" type="button"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i> Reset</button>
       </div>
       <div class="flex items-center gap-3">
         <progress id="tour-progress" class="progress progress-secondary flex-1" value="0" max="1"></progress>
@@ -639,12 +659,12 @@
       <h2 class="luxury-heading">Luxury Cafes <img class="sticker inline-block h-10 w-auto align-middle" src="/assets/cup.webp" alt=""></h2>
       <span class="luxury-kicker">the fancy ones</span>
     </div>
-    <div id="luxury-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    <div id="luxury-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
     <p id="luxury-empty" class="text-sm opacity-80">No luxury cafes yet. Add the first one: use the Add place button and set the category to Luxury Cafes.</p>
   </section>
 
   <p id="status" class="text-sm opacity-70" role="status">Loading places…</p>
-  <div id="cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  <div id="cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
 
   <footer class="text-xs opacity-70 pt-4 pb-24 text-center">
     <img class="sticker h-12 w-auto mx-auto mb-1" src="/assets/cat.webp" alt=""><br>
@@ -662,34 +682,39 @@
 <div id="cafe-player" class="cafe-player" role="region" aria-label="Cafe music player">
   <button id="ambience-toggle" class="btn btn-ghost btn-xs rounded-full whitespace-nowrap" type="button"
           aria-label="Toggle cafe ambience" aria-pressed="false">
-    <span aria-hidden="true">☕</span><span class="hidden sm:inline">Ambience</span>
+    <i class="ph ph-coffee" aria-hidden="true"></i><span class="hidden sm:inline">Ambience</span>
   </button>
   <button id="mood-toggle" class="btn btn-ghost btn-xs rounded-full whitespace-nowrap" type="button"
           aria-label="Change header mood">
-    <span aria-hidden="true">🎨</span><span id="mood-label" class="hidden sm:inline">Indian</span>
+    <i class="ph ph-palette" aria-hidden="true"></i><span id="mood-label" class="hidden sm:inline">Indian</span>
   </button>
-  <button id="player-prev" class="btn btn-ghost btn-xs btn-circle" aria-label="Previous track">⏮</button>
+  <button id="player-prev" class="btn btn-ghost btn-xs btn-circle" aria-label="Previous track"><i class="ph ph-skip-back" aria-hidden="true"></i></button>
   <button id="player-toggle" class="btn btn-secondary btn-circle btn-sm" type="button"
           aria-label="Play cafe music" aria-pressed="false">
-    <svg id="player-icon-play" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-    <svg id="player-icon-pause" class="h-4 w-4 hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+    <i id="player-icon-play" class="ph ph-play" aria-hidden="true"></i>
+    <i id="player-icon-pause" class="ph ph-pause hidden" aria-hidden="true"></i>
   </button>
   <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
   <span class="flex flex-col leading-tight min-w-0">
     <span id="player-label" class="text-xs font-semibold whitespace-nowrap max-w-[9.5rem] truncate">Play cafe music</span>
     <span id="player-status" class="text-[11px] opacity-70 whitespace-nowrap">cafe playlist · autoplays on tap</span>
-    <span class="player-progress mt-1 w-24 sm:w-32"><i id="player-progress-bar"></i></span>
+    <span class="flex items-center gap-1.5 mt-1">
+      <span id="player-progress" class="player-progress w-24 sm:w-32" role="slider" tabindex="0"
+            aria-label="Seek in track" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+            aria-valuetext="0:00 of 0:00"><i id="player-progress-bar"></i></span>
+      <span id="player-time" class="text-[10px] opacity-70 whitespace-nowrap tabular-nums">0:00 / 0:00</span>
+    </span>
   </span>
-  <button id="player-next" class="btn btn-ghost btn-xs btn-circle" aria-label="Next track">⏭</button>
+  <button id="player-next" class="btn btn-ghost btn-xs btn-circle" aria-label="Next track"><i class="ph ph-skip-forward" aria-hidden="true"></i></button>
   <label class="flex items-center gap-1 text-[11px] opacity-80">
-    <span class="sr-only">Music volume</span>
+    <span class="sr-only">Music volume</span><i class="ph ph-speaker-high" aria-hidden="true"></i>
     <input id="player-volume" class="range range-secondary range-xs w-16 sm:w-20" type="range"
            min="0" max="100" value="55" aria-label="Music volume">
   </label>
   <button id="player-shrink" class="btn btn-ghost btn-xs btn-circle" type="button"
           aria-label="Shrink player" aria-expanded="true">
-    <svg class="icon-chevron h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-    <svg class="icon-note h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+    <i class="ph ph-caret-down icon-chevron" aria-hidden="true"></i>
+    <i class="ph ph-music-notes icon-note" aria-hidden="true"></i>
   </button>
 </div>
 
@@ -743,10 +768,10 @@
       </fieldset>
 
       <fieldset class="fieldset">
-        <legend class="fieldset-legend">…or paste an image URL (optional)</legend>
+        <legend class="fieldset-legend">…or paste an image link (optional)</legend>
         <input id="f-image-url" class="input w-full" type="url"
                placeholder="https://…/logo.png" autocomplete="off">
-        <p class="label">A direct image link, not a Google Maps page link.</p>
+        <p class="label">A direct image link (PNG/JPG/WebP/GIF) — it is fetched and stored for you, not hotlinked.</p>
       </fieldset>
 
       <!-- Honeypot: hidden from people, bots fill it and get dropped. -->
@@ -755,8 +780,8 @@
       </div>
 
       <div class="modal-action">
-        <button class="btn btn-ghost" type="button" id="add-cancel">Cancel</button>
-        <button class="btn btn-primary" type="submit" id="add-submit">Add place</button>
+        <button class="btn btn-ghost" type="button" id="add-cancel"><i class="ph ph-x" aria-hidden="true"></i> Cancel</button>
+        <button class="btn btn-primary" type="submit" id="add-submit"><i class="ph ph-plus" aria-hidden="true"></i> Add place</button>
       </div>
     </form>
   </div>
@@ -816,10 +841,10 @@
       </fieldset>
 
       <fieldset class="fieldset">
-        <legend class="fieldset-legend">…or paste a new image URL</legend>
+        <legend class="fieldset-legend">…or paste a new image link</legend>
         <input id="e-image-url" class="input w-full" type="url"
                placeholder="https://…/logo.png" autocomplete="off">
-        <p class="label">A direct image link, not a Google Maps page link. Leave empty to keep the current logo.</p>
+        <p class="label">A direct image link (PNG/JPG/WebP/GIF) — it is fetched and stored for you. Leave empty to keep the current logo.</p>
       </fieldset>
 
       <!-- Honeypot: hidden from people, bots fill it and get dropped. -->
@@ -828,8 +853,8 @@
       </div>
 
       <div class="modal-action">
-        <button class="btn btn-ghost" type="button" id="edit-cancel">Cancel</button>
-        <button class="btn btn-primary" type="submit" id="edit-submit">Save changes</button>
+        <button class="btn btn-ghost" type="button" id="edit-cancel"><i class="ph ph-x" aria-hidden="true"></i> Cancel</button>
+        <button class="btn btn-primary" type="submit" id="edit-submit"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Save changes</button>
       </div>
     </form>
   </div>

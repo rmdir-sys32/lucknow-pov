@@ -45,6 +45,15 @@ export function isLuxury(place) {
   return (place?.category || '').trim().toLowerCase() === LUXURY_CATEGORY.toLowerCase();
 }
 
+/** Main grid list: Luxury Cafes have their own section, so in the All
+ *  view they are not duplicated below. Explicitly filtering the
+ *  Luxury Cafes chip shows them in the grid (section hides then).
+ *  Map/tour/search still include them via filterPlaces. */
+export function mainGridPlaces(places, { search = '', category = 'All' } = {}) {
+  const filtered = filterPlaces(places, { search, category });
+  return category === 'All' ? filtered.filter((place) => !isLuxury(place)) : filtered;
+}
+
 /** Great-circle distance in km between {lat,lng} points. */
 export function haversineKm(a, b) {
   const rad = (deg) => (deg * Math.PI) / 180;
@@ -143,6 +152,20 @@ export function clampVolume(value) {
 /** Sound preference: on unless the user explicitly paused ('off'). */
 export function soundPrefFromStorage(value) {
   return value !== 'off';
+}
+
+/** Seek target seconds from a 0..1 progress ratio. */
+export function seekTimeFromRatio(ratio, duration) {
+  if (!Number.isFinite(duration) || duration <= 0) return 0;
+  const r = Math.min(1, Math.max(0, Number(ratio) || 0));
+  return r * duration;
+}
+
+export function formatTrackTime(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 /** Playlist index after moving `delta` tracks, wrapping around. */
@@ -274,9 +297,59 @@ function initCafePlayer() {
   audio.addEventListener('ended', () => { load(nextTrackIndex(index, 1)); tryPlay({ fade: false }); });
   audio.addEventListener('play', reflect);
   audio.addEventListener('pause', reflect);
-  audio.addEventListener('timeupdate', () => {
-    if (audio.duration) progressBar.style.width = `${Math.round((audio.currentTime / audio.duration) * 100)}%`;
-  });
+  const progress = document.getElementById('player-progress');
+  const timeLabel = document.getElementById('player-time');
+  let seeking = false;
+  function reflectProgress() {
+    const ratio = audio.duration ? audio.currentTime / audio.duration : 0;
+    progressBar.style.width = `${Math.round(ratio * 100)}%`;
+    if (progress) {
+      progress.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+      progress.setAttribute('aria-valuetext',
+        `${formatTrackTime(audio.currentTime)} of ${formatTrackTime(audio.duration)}`);
+    }
+    if (timeLabel) {
+      timeLabel.textContent =
+        `${formatTrackTime(audio.currentTime)} / ${formatTrackTime(audio.duration)}`;
+    }
+  }
+  function seekToRatio(ratio) {
+    if (!audio.duration) return;
+    audio.currentTime = seekTimeFromRatio(ratio, audio.duration);
+    reflectProgress();
+  }
+  if (progress) {
+    const ratioFromEvent = (e) => {
+      const r = progress.getBoundingClientRect();
+      return (e.clientX - r.left) / r.width;
+    };
+    progress.addEventListener('pointerdown', (e) => {
+      seeking = true;
+      progress.setPointerCapture?.(e.pointerId);
+      seekToRatio(ratioFromEvent(e));
+      e.preventDefault();
+    });
+    progress.addEventListener('pointermove', (e) => {
+      if (seeking) seekToRatio(ratioFromEvent(e));
+    });
+    const endSeek = () => { seeking = false; };
+    progress.addEventListener('pointerup', endSeek);
+    progress.addEventListener('pointercancel', endSeek);
+    progress.addEventListener('keydown', (e) => {
+      if (!audio.duration) return;
+      const step = e.shiftKey ? 30 : 5;
+      if (e.key === 'ArrowRight') { audio.currentTime = Math.min(audio.duration, audio.currentTime + step); }
+      else if (e.key === 'ArrowLeft') { audio.currentTime = Math.max(0, audio.currentTime - step); }
+      else if (e.key === 'Home') { audio.currentTime = 0; }
+      else if (e.key === 'End') { audio.currentTime = audio.duration; }
+      else return;
+      e.preventDefault();
+      reflectProgress();
+    });
+  }
+  audio.addEventListener('timeupdate', reflectProgress);
+  audio.addEventListener('loadedmetadata', reflectProgress);
+  audio.addEventListener('durationchange', reflectProgress);
   volume.addEventListener('input', () => {
     clearInterval(fadeTimer);
     audio.volume = targetVolume();
@@ -491,20 +564,20 @@ function cardHtml(place, { visited = false, selected = false } = {}) {
          class="absolute inset-0 h-full w-full object-cover" loading="lazy"
          referrerpolicy="no-referrer" onerror="this.remove()">`
     : '';
-  const note = place.note ? `<p class="text-sm">${escapeHtml(place.note)}</p>` : '';
+  const note = place.note ? `<p class="text-[13px] leading-snug">${escapeHtml(place.note)}</p>` : '';
   const address = place.address
     ? `<p class="text-xs opacity-60">${escapeHtml(place.address)}</p>` : '';
   const showOnMap = hasCoords(place)
-    ? `<button class="btn btn-ghost btn-sm" type="button" data-show-on-map="${escapeHtml(place.id)}">Show on map</button>`
+    ? `<button class="btn btn-ghost btn-sm" type="button" data-show-on-map="${escapeHtml(place.id)}"><i class="ph ph-map-pin" aria-hidden="true"></i> Show on map</button>`
     : '';
   return `
   <article class="card place-card text-base-content overflow-hidden${selected ? ' ring-2 ring-secondary' : ''}" data-place-id="${escapeHtml(place.id)}">
     <figure class="place-card-figure relative aspect-video bg-base-200 flex flex-col items-center justify-center gap-1">
       ${PIN_SVG}<span class="text-xs opacity-50">No photo yet</span>${image}
     </figure>
-    <div class="card-body p-4 gap-2">
+    <div class="card-body">
       <div class="flex items-start justify-between gap-2">
-        <h2 class="card-title font-display text-lg font-semibold leading-snug">${escapeHtml(place.name)}</h2>
+        <h2 class="card-title font-display font-semibold leading-snug">${escapeHtml(place.name)}</h2>
         <span class="flex shrink-0 flex-col items-end gap-1">
           <span class="badge badge-secondary category-badge font-medium">${escapeHtml(place.category || 'Food')}</span>
           ${visited ? '<span class="badge badge-success badge-sm">Visited</span>' : ''}
@@ -513,9 +586,9 @@ function cardHtml(place, { visited = false, selected = false } = {}) {
       ${note}${address}
       <div class="card-actions mt-1 items-center">
         <a class="btn btn-neutral btn-sm" href="${escapeHtml(place.maps_url)}"
-           target="_blank" rel="noopener noreferrer">Open in Maps</a>
+           target="_blank" rel="noopener noreferrer"><i class="ph ph-navigation-arrow" aria-hidden="true"></i> Open in Maps</a>
         ${showOnMap}
-        <button class="btn btn-ghost btn-sm" type="button" data-edit-place="${escapeHtml(place.id)}">Edit</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-edit-place="${escapeHtml(place.id)}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</button>
       </div>
     </div>
   </article>`;
@@ -745,7 +818,8 @@ function initVirtualCafe() {
     timeEl.setAttribute('aria-label',
       `${state.phase === 'break' ? 'Break' : 'Focus'} time remaining ${formatPomodoroClock(remaining)}`);
     barEl.style.width = `${Math.min(100, Math.max(0, (1 - remaining / total) * 100))}%`;
-    toggleBtn.textContent = state.running ? 'Pause' : 'Start';
+    const toggleLabel = document.getElementById('pomodoro-toggle-label');
+    if (toggleLabel) toggleLabel.textContent = state.running ? 'Pause' : 'Start';
     toggleBtn.setAttribute('aria-pressed', String(state.running));
     toggleBtn.setAttribute('aria-label',
       state.running ? 'Pause pomodoro timer' : 'Start pomodoro timer');
@@ -858,6 +932,22 @@ function init() {
     document.getElementById('e-logo-file'),
     document.getElementById('e-logo-preview'),
   );
+  // Pasted logo link preview (both forms): show it as you paste;
+  // server fetches + stores the bytes on save.
+  [['f-image-url', 'f-logo-preview'], ['e-image-url', 'e-logo-preview']]
+    .forEach(([inputId, previewId]) => {
+      const input = document.getElementById(inputId);
+      const preview = document.getElementById(previewId);
+      if (!input || !preview) return;
+      input.addEventListener('input', () => {
+        const url = input.value.trim();
+        if (/^https?:\/\//i.test(url)) {
+          preview.onerror = () => preview.classList.add('hidden');
+          preview.onload = () => preview.classList.remove('hidden');
+          preview.src = url;
+        }
+      });
+    });
   let editingPlace = null; // snapshot the Edit modal was opened with
 
   let places = [];
@@ -891,7 +981,8 @@ function init() {
   // cards move up with no gap; choice persists in localStorage.
   function applyMapVisibility() {
     els.mapTourWrap.classList.toggle('hidden', !mapVisible);
-    els.mapToggle.textContent = mapVisible ? 'Hide map' : 'Show map';
+    const mapLabel = document.getElementById('map-toggle-label');
+    if (mapLabel) mapLabel.textContent = mapVisible ? 'Hide map' : 'Show map';
     els.mapToggle.setAttribute('aria-expanded', String(mapVisible));
   }
   function setMapVisible(visible, { fit = false } = {}) {
@@ -1024,6 +1115,10 @@ function init() {
   function render({ fitMap = false } = {}) {
     renderChips();
     const visible = sortPlaces(visiblePlaces(), els.sort.value, origin());
+    const mainGrid = sortPlaces(
+      mainGridPlaces(places, { search: els.search.value, category: activeCategory }),
+      els.sort.value, origin(),
+    );
     // Luxury Cafes section: visible from day one in the All view.
     const luxury = sortPlaces(
       filterPlaces(places, { search: els.search.value }).filter(isLuxury),
@@ -1040,15 +1135,19 @@ function init() {
             ${PIN_SVG}
             <h2 class="card-title font-display">No places yet</h2>
             <p class="text-sm opacity-70 max-w-sm">Add the first spot: paste its Google Maps link, pick a category, write why it is worth visiting.</p>
-            <button class="btn btn-secondary btn-sm mt-2" type="button" data-open-add>Add the first place</button>
+            <button class="btn btn-secondary btn-sm mt-2" type="button" data-open-add><i class="ph ph-plus" aria-hidden="true"></i> Add the first place</button>
           </div>
         </div>`;
-    } else if (!visible.length) {
-      els.status.textContent = 'Nothing matches that search/filter.';
+    } else if (!mainGrid.length) {
+      els.status.textContent = activeCategory === 'All' && luxury.length
+        ? 'Luxury cafes are in their section above — nothing else matches.'
+        : 'Nothing matches that search/filter.';
       els.cards.innerHTML = '';
     } else {
-      els.status.textContent = `${visible.length} of ${places.length} place${places.length === 1 ? '' : 's'}`;
-      els.cards.innerHTML = visible.map((place) => cardHtml(place, cardState(place))).join('');
+      els.status.textContent = activeCategory === 'All' && luxury.length
+        ? `${mainGrid.length} place${mainGrid.length === 1 ? '' : 's'} · ${luxury.length} luxury cafe${luxury.length === 1 ? '' : 's'} above`
+        : `${mainGrid.length} of ${places.length} place${places.length === 1 ? '' : 's'}`;
+      els.cards.innerHTML = mainGrid.map((place) => cardHtml(place, cardState(place))).join('');
     }
     renderTour(visible);
     syncMarkers(visible, { fit: fitMap });
@@ -1097,7 +1196,7 @@ function init() {
       places = Array.isArray(data.places) ? data.places : [];
       render({ fitMap: true });
     } catch {
-      els.status.innerHTML = 'Could not load places. <button class="btn btn-xs btn-outline" type="button" id="retry">Retry</button>';
+      els.status.innerHTML = 'Could not load places. <button class="btn btn-xs btn-outline" type="button" id="retry"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i> Retry</button>';
       document.getElementById('retry')?.addEventListener('click', loadPlaces);
     }
   }
@@ -1240,7 +1339,7 @@ function init() {
       els.alert.classList.remove('hidden');
     } finally {
       els.submit.disabled = false;
-      els.submit.textContent = 'Add place';
+      els.submit.innerHTML = '<i class="ph ph-plus" aria-hidden="true"></i> Add place';
     }
   });
 
@@ -1291,7 +1390,7 @@ function init() {
       els.editAlert.classList.remove('hidden');
     } finally {
       els.editSubmit.disabled = false;
-      els.editSubmit.textContent = 'Save changes';
+      els.editSubmit.innerHTML = '<i class="ph ph-floppy-disk" aria-hidden="true"></i> Save changes';
     }
   });
 

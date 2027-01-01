@@ -168,8 +168,14 @@ test('POST is public: no password needed, category and note stay separate', asyn
 });
 
 test('POST defaults category to Food and manual name/image win', async () => {
-  const { query } = fakeDb();
-  const handler = createHandler({ query, fetchMeta: stubMeta, env: {} });
+  const { query, calls } = fakeDb();
+  const png = Buffer.from(
+    '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489' +
+    '0000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082', 'hex');
+  const handler = createHandler({
+    query, fetchMeta: stubMeta, env: {},
+    fetchImage: async () => ({ bytes: png, contentType: 'image/png' }),
+  });
   const res = mockResponse();
   await handler(post({
     maps_url: 'https://maps.app.goo.gl/AbC123',
@@ -177,7 +183,10 @@ test('POST defaults category to Food and manual name/image win', async () => {
   }), res);
   assert.equal(res.body.place.category, 'Food');
   assert.equal(res.body.place.name, 'My Name');
-  assert.equal(res.body.place.image_url, 'https://mine.example/y.jpg');
+  // Pasted logo link wins over fetched photo and is stored, not hotlinked.
+  assert.match(res.body.place.image_url, /^\/api\/image\?id=/);
+  const insert = calls.find((c) => c.sql.includes('INSERT INTO lucknow_pov.places'));
+  assert.equal(insert.params[11], 'url');
 });
 
 test('POST still saves when the Maps fetch fails (no photo)', async () => {
@@ -343,4 +352,21 @@ test('sortPlaces: name, category, closest (no-coords last), newest', () => {
   assert.deepEqual(sortPlaces(list, 'closest').map((p) => p.id), ['3', '1', '2']);
   assert.deepEqual(sortPlaces(list, 'newest').map((p) => p.id), ['2', '3', '1']);
   assert.ok(isLuxury(list[1]) && !isLuxury(list[0]));
+});
+
+import { mainGridPlaces } from '../app.js';
+test('main grid: luxury cafes only in their section, not duplicated below', () => {
+  const places = [
+    { name: 'Fancy', category: 'Luxury Cafes', note: 'latte' },
+    { name: 'Dhaba', category: 'Food', note: 'latte' },
+    { name: 'Chai Point', category: 'Chai', note: '' },
+  ];
+  assert.deepEqual(mainGridPlaces(places).map((p) => p.name), ['Dhaba', 'Chai Point']);
+  assert.deepEqual(
+    mainGridPlaces(places, { search: 'latte' }).map((p) => p.name), ['Dhaba']);
+  // Explicit Luxury Cafes filter shows them in the grid.
+  assert.deepEqual(
+    mainGridPlaces(places, { category: 'Luxury Cafes' }).map((p) => p.name), ['Fancy']);
+  assert.deepEqual(
+    mainGridPlaces(places, { category: 'Food' }).map((p) => p.name), ['Dhaba']);
 });
