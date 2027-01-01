@@ -205,10 +205,10 @@ function initCafePlayer() {
 
 /** Header moods: each swaps the header scene + whole-site theme. */
 export const MOODS = [
-  { id: 'indian', label: 'Indian', hero: '/assets/hero-video-poster.webp', heroSm: '/assets/hero-video-poster-sm.webp' },
-  { id: 'italian', label: 'Lakeside', hero: '/assets/hero-lakeside.webp', heroSm: '/assets/hero-lakeside-sm.webp' },
-  { id: 'parisian', label: 'Parisian', hero: '/assets/hero-parisian.webp', heroSm: '/assets/hero-parisian-sm.webp' },
-  { id: 'emerald', label: 'Emerald', hero: '/assets/hero-emerald.webp', heroSm: '/assets/hero-emerald-sm.webp' },
+  { id: 'indian', label: 'Indian', hero: '/assets/hero-video-poster.webp', heroSm: '/assets/hero-video-poster-sm.webp', ambience: 'cafe-murmur.mp3' },
+  { id: 'italian', label: 'Lakeside', hero: '/assets/hero-lakeside.webp', heroSm: '/assets/hero-lakeside-sm.webp', ambience: 'lakeside-terrace.mp3' },
+  { id: 'parisian', label: 'Parisian', hero: '/assets/hero-parisian.webp', heroSm: '/assets/hero-parisian-sm.webp', ambience: 'cafe-murmur.mp3' },
+  { id: 'emerald', label: 'Emerald', hero: '/assets/hero-emerald.webp', heroSm: '/assets/hero-emerald-sm.webp', ambience: 'emerald-evening.mp3' },
 ];
 
 export function nextMood(currentId) {
@@ -240,6 +240,7 @@ function initMoodToggle() {
       else video.pause();
     }
     try { localStorage.setItem('lucknow-pov-mood', mood.id); } catch { /* private mode */ }
+    if (ambience.on) setAmbience(mood);
   }
 
   const saved = document.documentElement.dataset.mood || 'indian';
@@ -255,6 +256,59 @@ function initMoodToggle() {
       scene.style.setProperty('--py', `${y.toFixed(1)}px`);
     });
   }
+}
+
+/** Cafe ambience bed under the music (Mixkit SFX, see AMBIENCE-LICENCE.md).
+ *  Separate toggle, tap-to-play, fades in/out, crossfades on mood change. */
+const ambience = { audio: null, on: false, file: null, fade: null };
+function ambienceFadeTo(target, ms, done) {
+  if (!ambience.audio) return;
+  clearInterval(ambience.fade);
+  const from = ambience.audio.volume;
+  const start = performance.now();
+  ambience.fade = setInterval(() => {
+    const t = Math.min(1, (performance.now() - start) / ms);
+    ambience.audio.volume = from + (target - from) * t;
+    if (t >= 1) { clearInterval(ambience.fade); if (done) done(); }
+  }, 50);
+}
+function setAmbience(mood) {
+  const button = document.getElementById('ambience-toggle');
+  if (!ambience.audio) {
+    ambience.audio = new Audio();
+    ambience.audio.loop = true;
+    ambience.audio.preload = 'none';
+    ambience.audio.volume = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (!ambience.on) return;
+      if (document.hidden) ambience.audio.pause();
+      else ambience.audio.play().catch(() => {});
+    });
+  }
+  if (button) button.setAttribute('aria-pressed', String(ambience.on));
+  if (!ambience.on) { ambienceFadeTo(0, 700, () => ambience.audio.pause()); return; }
+  const file = mood.ambience;
+  if (ambience.file !== file) {
+    const swap = () => {
+      ambience.file = file;
+      ambience.audio.src = `/assets/music/${file}`;
+      ambience.audio.volume = 0;
+      ambience.audio.play().then(() => ambienceFadeTo(0.6, 1600)).catch(() => {});
+    };
+    if (ambience.file && !ambience.audio.paused) ambienceFadeTo(0, 800, swap);
+    else swap();
+  } else if (ambience.audio.paused) {
+    ambience.audio.play().then(() => ambienceFadeTo(0.6, 1600)).catch(() => {});
+  }
+}
+function initAmbienceToggle() {
+  const button = document.getElementById('ambience-toggle');
+  if (!button) return;
+  button.addEventListener('click', () => {
+    ambience.on = !ambience.on;
+    const mood = MOODS.find((m) => m.id === document.documentElement.dataset.mood) || MOODS[0];
+    setAmbience(mood);
+  });
 }
 
 function escapeHtml(value) {
@@ -878,6 +932,7 @@ function init() {
   applyMapVisibility();
   initCafePlayer();
   initMoodToggle();
+  initAmbienceToggle();
   // Pause the header cafe-life animations while it is off-screen.
   const scene = document.getElementById('cafe-scene');
   if (scene && 'IntersectionObserver' in window) {

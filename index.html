@@ -289,7 +289,9 @@
   .cafe-player .btn:active, .cafe-header .btn:active { transform: scale(.97); }
   @media (prefers-reduced-motion: reduce) {
     .cafe-player .btn, .cafe-header .btn, .hero-bg, .hero-video { transition: none; }
-    .scroll-cue { animation: none; }
+    /* Cutout stickers: UI decoration only, never over the header scene. */
+  .sticker { pointer-events: none; user-select: none; filter: drop-shadow(0 2px 3px rgb(43 26 18 / .25)); }
+  .scroll-cue { animation: none; }
   }
   .scroll-cue { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
     z-index: 10; color: #fffaf0; text-shadow: 0 1px 6px rgb(0 0 0 / .55);
@@ -340,22 +342,10 @@
   <img class="hero-bg" id="hero-bg-img" src="/assets/hero-video-poster.webp"
        srcset="/assets/hero-video-poster-sm.webp 900w, /assets/hero-video-poster.webp 1600w"
        sizes="100vw" alt="">
-  <img class="layer scene-lamp" style="left:7%" src="/assets/lamp.webp" alt="">
-  <img class="layer scene-lamp" style="right:9%;animation-delay:-2.7s" src="/assets/lamp.webp" alt="">
-  <img class="layer scene-string" src="/assets/string-lights.webp" alt="">
   <!-- Characters parked for now (Alien): waiter/barista/couple/reader/
        photographer assets stay in assets/ + api/assets.js,
-       just not rendered. Re-add their <img class="layer scene-...">
+       just not rendered. Re-add their
        lines here to bring the cafe life back. -->
-  <img class="layer scene-cat" src="/assets/cat.webp" alt="">
-  <img class="layer scene-cup" src="/assets/cup.webp" alt="">
-  <svg class="steam scene-steam" width="40" height="38" viewBox="0 0 44 40" aria-hidden="true">
-    <path d="M10 36 C 6 28, 14 24, 10 14 C 7 7, 11 4, 10 1"/>
-    <path d="M22 36 C 18 28, 26 24, 22 14 C 19 7, 23 4, 22 1"/>
-    <path d="M34 36 C 30 28, 38 24, 34 14 C 31 7, 35 4, 34 1"/>
-  </svg>
-  <img class="layer scene-plant" src="/assets/plant.webp" alt="">
-  <img class="layer scene-plant scene-plant-r" src="/assets/plant.webp" alt="">
   <div class="relative z-10 mx-auto max-w-6xl px-3 sm:px-6 pt-9 sm:pt-12 flex items-start gap-2">
     <div class="flex-1 flex justify-center min-w-0">
       <div class="cafe-sign">
@@ -390,7 +380,7 @@
   </div>
 
   <div class="flex items-center justify-between gap-2">
-    <h2 class="font-display text-lg font-semibold flex items-center gap-2">Map &amp; tour <span class="ornament" aria-hidden="true"><span class="ornament-dot"></span></span></h2>
+    <h2 class="font-display text-lg font-semibold flex items-center gap-2"><img class="sticker hidden sm:inline-block h-9 w-auto align-middle" src="/assets/plant.webp" alt=""> Map &amp; tour <span class="ornament" aria-hidden="true"><span class="ornament-dot"></span></span></h2>
     <button id="map-toggle" class="btn btn-outline btn-sm" type="button" aria-expanded="true" aria-controls="map-tour-wrap">Hide map</button>
   </div>
 
@@ -422,7 +412,7 @@
 
   <section id="luxury-section" aria-label="Luxury Cafes" class="luxury-panel flex flex-col gap-3 bg-neutral text-neutral-content border border-secondary/60 shadow-sm p-4 sm:p-5">
     <div class="flex items-baseline gap-2">
-      <h2 class="font-display text-2xl font-semibold tracking-wide text-secondary">Luxury Cafes</h2>
+      <h2 class="font-display text-2xl font-semibold tracking-wide text-secondary">Luxury Cafes <img class="sticker inline-block h-10 w-auto align-middle" src="/assets/cup.webp" alt=""></h2>
       <span class="text-xs uppercase tracking-widest opacity-70">the fancy ones</span>
     </div>
     <div id="luxury-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -432,8 +422,12 @@
   <p id="status" class="text-sm opacity-70" role="status">Loading places…</p>
   <div id="cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
-  <footer class="text-xs opacity-50 pt-4 pb-6">
-    Saved from Google Maps links. Map © OpenStreetMap contributors © CARTO.
+  <footer class="text-xs opacity-70 pt-4 pb-24 text-center">
+    <img class="sticker h-12 w-auto mx-auto mb-1" src="/assets/cat.webp" alt=""><br>
+    Saved from Google Maps links. Map © OpenStreetMap contributors © CARTO.<br>
+    Ambience sounds via Mixkit. Music: “Casa Bossa Nova”, “Backbay Lounge” &amp;
+    “Bossa Antigua” by Kevin MacLeod (incompetech.com), licensed under
+    <a class="link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
   </footer>
 </main>
 
@@ -441,6 +435,10 @@
 <!-- Minimalist cafe music player: generated WebAudio loop, tap to play
      (browsers block autoplay with sound). -->
 <div id="cafe-player" class="cafe-player" role="region" aria-label="Cafe music player">
+  <button id="ambience-toggle" class="btn btn-ghost btn-xs rounded-full whitespace-nowrap" type="button"
+          aria-label="Toggle cafe ambience" aria-pressed="false">
+    <span aria-hidden="true">☕</span><span class="hidden sm:inline">Ambience</span>
+  </button>
   <button id="mood-toggle" class="btn btn-ghost btn-xs rounded-full whitespace-nowrap" type="button"
           aria-label="Change header mood">
     <span aria-hidden="true">🎨</span><span id="mood-label" class="hidden sm:inline">Indian</span>

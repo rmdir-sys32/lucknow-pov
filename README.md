@@ -238,8 +238,16 @@ at the cafe table), directory below the fold, flat 2D mouse parallax
 on desktop, scroll cue into the directory. Motion follows Emil
 Kowalski-style polish (custom ease-out, press feedback, exact-property
 transitions) + daisyUI tokens; reduced-motion disables it all.
-Cafe ambience audio is prepared separately and not yet integrated
-(licence manifest pending) — immediate follow-up in the local copy. Video ships via
+Cafe ambience (☕ toggle in the player pill, separate from music):
+90s seamless loops per mood (murmur / lakeside terrace / emerald
+evening), Mixkit Sound Effects Free License, licence proof in
+`AMBIENCE-LICENCE.md`, footer credit given. Tap-to-play, fade in/out,
+crossfades on mood switch, pauses when tab hidden.
+Cutout stickers (plant/cat/cup) decorate the UI only — section
+headers and footer — never pasted over the header scene, which is one
+cohesive illustration/video. Seated-POV scene assets are being
+prepared separately; swapping them in per mood is a follow-up in the
+local copy (header anchors the scene at its bottom edge). Video ships via
 `api/video.js` (base64 route; regenerate `node scripts/build-video.mjs`);
 the heavy GIF versions are deliberately not in the repo. Animations pause
 off-screen (IntersectionObserver) and are fully static under

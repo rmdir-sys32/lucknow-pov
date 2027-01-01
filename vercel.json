@@ -23,6 +23,18 @@
       "destination": "/api/video"
     },
     {
+      "source": "/assets/music/emerald-evening.mp3",
+      "destination": "/api/music-emerald-evening"
+    },
+    {
+      "source": "/assets/music/lakeside-terrace.mp3",
+      "destination": "/api/music-lakeside-terrace"
+    },
+    {
+      "source": "/assets/music/cafe-murmur.mp3",
+      "destination": "/api/music-cafe-murmur"
+    },
+    {
       "source": "/assets/music/casa-bossa-nova.mp3",
       "destination": "/api/music-casa-bossa-nova"
     },

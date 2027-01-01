@@ -9,6 +9,9 @@ import handler from '../api/places.js';
 import imageHandler from '../api/image.js';
 import assetsHandler from '../api/assets.js';
 import videoHandler from '../api/video.js';
+import ambMurmur from '../api/music-cafe-murmur.js';
+import ambLakeside from '../api/music-lakeside-terrace.js';
+import ambEmerald from '../api/music-emerald-evening.js';
 import musicCasa from '../api/music-casa-bossa-nova.js';
 import musicBackbay from '../api/music-backbay-lounge.js';
 import musicBossa from '../api/music-bossa-antigua.js';
@@ -16,6 +19,9 @@ const MUSIC_ROUTES = {
   '/assets/music/casa-bossa-nova.mp3': musicCasa,
   '/assets/music/backbay-lounge.mp3': musicBackbay,
   '/assets/music/bossa-antigua.mp3': musicBossa,
+  '/assets/music/cafe-murmur.mp3': ambMurmur,
+  '/assets/music/lakeside-terrace.mp3': ambLakeside,
+  '/assets/music/emerald-evening.mp3': ambEmerald,
 };
 
 if (!process.env.MICRO_PROJECTS_DATABASE_URL && existsSync('.env.local')) {
