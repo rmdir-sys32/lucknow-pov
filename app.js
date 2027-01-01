@@ -123,7 +123,10 @@ export function mapVisibleFromStorage(value) {
  * (incompetech.com), CC BY 4.0 — credits in the footer and README.
  * Files live in assets/music/ and are served at /assets/music/<name>
  * via api/music.js (base64 route, same as the header images).
- * Browsers block autoplay with sound, so playback starts on tap.
+ * Autoplay: attempted on load; browsers block sound until the user
+ * interacts, so if blocked we arm first-interaction listeners and
+ * fade in then. An explicit pause/mute is persisted and respected
+ * on later visits until play is pressed again.
  */
 export const CAFE_TRACKS = [
   { title: 'Casa Bossa Nova', artist: 'Kevin MacLeod', file: 'casa-bossa-nova.mp3' },
@@ -135,6 +138,11 @@ export function clampVolume(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return 0.55;
   return Math.min(1, Math.max(0, n));
+}
+
+/** Sound preference: on unless the user explicitly paused ('off'). */
+export function soundPrefFromStorage(value) {
+  return value !== 'off';
 }
 
 /** Playlist index after moving `delta` tracks, wrapping around. */
@@ -155,51 +163,138 @@ function initCafePlayer() {
   const status = document.getElementById('player-status');
   const volume = document.getElementById('player-volume');
   const progressBar = document.getElementById('player-progress-bar');
+  const hint = document.getElementById('sound-hint');
 
   const audio = new Audio();
-  audio.preload = 'none'; // nothing downloads until the first tap
-  audio.volume = clampVolume(volume.value / 100) * 0.8;
+  audio.preload = 'none';
   let index = 0;
   let started = false;
+  let waiting = false; // autoplay blocked, armed for first interaction
+  let fadeTimer = null;
+  let wasPlayingBeforeHide = false;
+  const targetVolume = () => clampVolume(volume.value / 100) * 0.8;
+  audio.volume = 0;
 
-  function load(i, { autoplay = false } = {}) {
+  const soundOn = () => {
+    try { return soundPrefFromStorage(localStorage.getItem('lucknow-pov-sound')); }
+    catch { return true; }
+  };
+  const setSoundPref = (on) => {
+    try { localStorage.setItem('lucknow-pov-sound', on ? 'on' : 'off'); } catch { /* private mode */ }
+  };
+
+  function fadeTo(target, ms = 1600) {
+    clearInterval(fadeTimer);
+    const from = audio.volume;
+    const start = performance.now();
+    fadeTimer = setInterval(() => {
+      const t = Math.min(1, (performance.now() - start) / ms);
+      audio.volume = from + (target - from) * t;
+      if (t >= 1) clearInterval(fadeTimer);
+    }, 50);
+  }
+
+  function load(i) {
     index = nextTrackIndex(i, 0);
     const track = CAFE_TRACKS[index];
     audio.src = `/assets/music/${track.file}`;
     label.textContent = track.title;
-    status.textContent = `${track.artist} · CC BY 4.0`;
     progressBar.style.width = '0%';
-    if (autoplay) audio.play().catch(() => {});
   }
 
   function reflect() {
     const playing = !audio.paused && !audio.ended;
     player.classList.toggle('playing', playing);
+    player.classList.toggle('waiting', waiting && !playing);
     iconPlay.classList.toggle('hidden', playing);
     iconPause.classList.toggle('hidden', !playing);
     toggle.setAttribute('aria-label', playing ? 'Pause cafe music' : 'Play cafe music');
     toggle.setAttribute('aria-pressed', String(playing));
-    if (started) {
-      status.textContent = playing
-        ? `${CAFE_TRACKS[index].artist} · CC BY 4.0`
-        : 'paused · tap play';
+    if (hint) hint.classList.toggle('hidden', !(waiting && !playing));
+    status.textContent = playing
+      ? `${CAFE_TRACKS[index].artist} · CC BY 4.0`
+      : waiting
+        ? 'tap anywhere for cafe sound'
+        : started ? 'paused · tap play' : 'cafe playlist · tap play';
+  }
+
+  function startAmbienceIfOn() {
+    // Ambience defaults on for the cafe feel; its toggle persists off.
+    let ambOn = true;
+    try { ambOn = soundPrefFromStorage(localStorage.getItem('lucknow-pov-ambience')); } catch { /* private mode */ }
+    if (!ambOn) return;
+    ambience.on = true;
+    const mood = MOODS.find((m) => m.id === document.documentElement.dataset.mood) || MOODS[0];
+    setAmbience(mood);
+  }
+
+  async function tryPlay({ fade = true } = {}) {
+    if (!started) { started = true; load(index); }
+    audio.volume = fade ? 0 : targetVolume();
+    try {
+      await audio.play();
+      waiting = false;
+      disarm();
+      if (fade) fadeTo(targetVolume());
+      startAmbienceIfOn();
+      reflect();
+      return true;
+    } catch {
+      return false; // blocked by autoplay policy
     }
   }
 
-  toggle.addEventListener('click', () => {
-    if (!started) { started = true; load(index); }
-    if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+  const armEvents = ['pointerdown', 'keydown', 'touchstart', 'wheel'];
+  function onFirstInteraction() { tryPlay(); }
+  function arm() {
+    if (waiting) return;
+    waiting = true;
+    armEvents.forEach((e) => window.addEventListener(e, onFirstInteraction, { passive: true }));
+    reflect();
+  }
+  function disarm() {
+    armEvents.forEach((e) => window.removeEventListener(e, onFirstInteraction));
+  }
+
+  toggle.addEventListener('click', async () => {
+    if (audio.paused) {
+      setSoundPref(true);
+      waiting = false; disarm();
+      await tryPlay();
+    } else {
+      setSoundPref(false); // explicit pause: no autoplay next visits
+      waiting = false; disarm();
+      fadeTo(0, 400);
+      setTimeout(() => audio.pause(), 420);
+    }
+    reflect();
   });
-  prev.addEventListener('click', () => { started = true; load(nextTrackIndex(index, -1), { autoplay: !audio.paused }); });
-  next.addEventListener('click', () => { started = true; load(nextTrackIndex(index, 1), { autoplay: !audio.paused }); });
-  audio.addEventListener('ended', () => load(nextTrackIndex(index, 1), { autoplay: true }));
+  prev.addEventListener('click', () => { setSoundPref(true); load(nextTrackIndex(index, -1)); tryPlay({ fade: false }); });
+  next.addEventListener('click', () => { setSoundPref(true); load(nextTrackIndex(index, 1)); tryPlay({ fade: false }); });
+  audio.addEventListener('ended', () => { load(nextTrackIndex(index, 1)); tryPlay({ fade: false }); });
   audio.addEventListener('play', reflect);
   audio.addEventListener('pause', reflect);
   audio.addEventListener('timeupdate', () => {
     if (audio.duration) progressBar.style.width = `${Math.round((audio.currentTime / audio.duration) * 100)}%`;
   });
   volume.addEventListener('input', () => {
-    audio.volume = clampVolume(volume.value / 100) * 0.8;
+    clearInterval(fadeTimer);
+    audio.volume = targetVolume();
+    try { localStorage.setItem('lucknow-pov-volume', volume.value); } catch { /* private mode */ }
+  });
+  try {
+    const savedVol = localStorage.getItem('lucknow-pov-volume');
+    if (savedVol !== null) volume.value = savedVol;
+  } catch { /* private mode */ }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      wasPlayingBeforeHide = !audio.paused;
+      if (wasPlayingBeforeHide) audio.pause();
+    } else if (wasPlayingBeforeHide && soundOn()) {
+      audio.volume = 0;
+      audio.play().then(() => fadeTo(targetVolume(), 900)).catch(() => {});
+    }
   });
 
   // Shrink: collapse the translucent pill into a round button docked
@@ -216,6 +311,14 @@ function initCafePlayer() {
     try { savedShrunk = localStorage.getItem('lucknow-pov-player-shrunk') === '1'; } catch { /* private mode */ }
     applyShrunk(savedShrunk);
     shrink.addEventListener('click', () => applyShrunk(!player.classList.contains('shrunk')));
+  }
+
+  load(index);
+  reflect();
+  // Best-effort autoplay on load; if the browser blocks sound,
+  // the first interaction anywhere fades the cafe in.
+  if (soundOn()) {
+    tryPlay().then((ok) => { if (!ok && soundOn()) arm(); });
   }
 }
 
@@ -363,8 +466,12 @@ function setAmbience(mood) {
 function initAmbienceToggle() {
   const button = document.getElementById('ambience-toggle');
   if (!button) return;
+  try { ambience.on = soundPrefFromStorage(localStorage.getItem('lucknow-pov-ambience')); }
+  catch { ambience.on = true; }
+  button.setAttribute('aria-pressed', String(ambience.on));
   button.addEventListener('click', () => {
     ambience.on = !ambience.on;
+    try { localStorage.setItem('lucknow-pov-ambience', ambience.on ? 'on' : 'off'); } catch { /* private mode */ }
     const mood = MOODS.find((m) => m.id === document.documentElement.dataset.mood) || MOODS[0];
     setAmbience(mood);
   });

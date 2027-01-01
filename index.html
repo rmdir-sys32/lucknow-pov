@@ -445,6 +445,33 @@
   #player-status, .fieldset-legend {
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
     font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; }
+  /* Section headings: bold Fraunces serif, high contrast in every mood.
+     Luxury panel is dark in all moods, so heading is cream/gold, never
+     the mood secondary (red/orange on black was unreadable). */
+  .section-heading { font-family: "Fraunces", Georgia, serif; font-weight: 700;
+    font-size: clamp(1.5rem, 3.5vw, 2rem); line-height: 1.1;
+    color: var(--color-base-content); }
+  .luxury-heading { font-family: "Fraunces", Georgia, serif; font-weight: 700;
+    font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1.05; color: #f7ead2;
+    text-shadow: 2px 2px 0 rgb(0 0 0 / .45); }
+  [data-mood="italian"] .luxury-heading { color: #fdf3d8; }
+  [data-mood="parisian"] .luxury-heading { color: #fff6e8; }
+  [data-mood="emerald"] .luxury-heading { color: #e7d8ae; }
+  .luxury-kicker { font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px; font-weight: 700; letter-spacing: .18em;
+    text-transform: uppercase; color: #e9c884; }
+  [data-mood="italian"] .luxury-kicker { color: #f2c94c; }
+  [data-mood="parisian"] .luxury-kicker { color: #f0b8a8; }
+  [data-mood="emerald"] .luxury-kicker { color: #c9a24b; }
+  .sound-hint { position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(5.2rem + env(safe-area-inset-bottom)); z-index: 40;
+    background: var(--paper-2); color: var(--paper-ink);
+    border: 1px solid var(--paper-edge); border-radius: 3px;
+    box-shadow: 0 6px 16px rgb(60 40 20 / .3); padding: .35rem .8rem;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px;
+    font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    pointer-events: none; transition: opacity 300ms ease; }
+  .sound-hint.hidden { opacity: 0; }
   main h2 { letter-spacing: .01em; }
 </style>
 </head>
@@ -496,7 +523,7 @@
   </div>
 
   <div class="flex items-center justify-between gap-2">
-    <h2 class="font-display text-lg font-semibold flex items-center gap-2"><img class="sticker hidden sm:inline-block h-9 w-auto align-middle" src="/assets/plant.webp" alt=""> Map &amp; tour <span class="ornament" aria-hidden="true"><span class="ornament-dot"></span></span></h2>
+    <h2 class="section-heading flex items-center gap-2"><img class="sticker hidden sm:inline-block h-9 w-auto align-middle" src="/assets/plant.webp" alt=""> Map &amp; tour <span class="ornament" aria-hidden="true"><span class="ornament-dot"></span></span></h2>
     <button id="map-toggle" class="btn btn-outline btn-sm" type="button" aria-expanded="true" aria-controls="map-tour-wrap">Hide map</button>
   </div>
 
@@ -528,8 +555,8 @@
 
   <section id="luxury-section" aria-label="Luxury Cafes" class="luxury-panel flex flex-col gap-3 bg-neutral text-neutral-content border border-secondary/60 shadow-sm p-4 sm:p-5">
     <div class="flex items-baseline gap-2">
-      <h2 class="font-display text-2xl font-semibold tracking-wide text-secondary">Luxury Cafes <img class="sticker inline-block h-10 w-auto align-middle" src="/assets/cup.webp" alt=""></h2>
-      <span class="text-xs uppercase tracking-widest opacity-70">the fancy ones</span>
+      <h2 class="luxury-heading">Luxury Cafes <img class="sticker inline-block h-10 w-auto align-middle" src="/assets/cup.webp" alt=""></h2>
+      <span class="luxury-kicker">the fancy ones</span>
     </div>
     <div id="luxury-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     <p id="luxury-empty" class="text-sm opacity-80">No luxury cafes yet. Add the first one: use the Add place button and set the category to Luxury Cafes.</p>
@@ -548,6 +575,7 @@
 </main>
 
 
+<div id="sound-hint" class="sound-hint hidden" role="status">tap anywhere for cafe sound</div>
 <!-- Minimalist cafe music player: generated WebAudio loop, tap to play
      (browsers block autoplay with sound). -->
 <div id="cafe-player" class="cafe-player" role="region" aria-label="Cafe music player">
@@ -568,7 +596,7 @@
   <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
   <span class="flex flex-col leading-tight min-w-0">
     <span id="player-label" class="text-xs font-semibold whitespace-nowrap max-w-[9.5rem] truncate">Play cafe music</span>
-    <span id="player-status" class="text-[11px] opacity-70 whitespace-nowrap">cafe playlist · tap play</span>
+    <span id="player-status" class="text-[11px] opacity-70 whitespace-nowrap">cafe playlist · autoplays on tap</span>
     <span class="player-progress mt-1 w-24 sm:w-32"><i id="player-progress-bar"></i></span>
   </span>
   <button id="player-next" class="btn btn-ghost btn-xs btn-circle" aria-label="Next track">⏭</button>

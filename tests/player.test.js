@@ -40,3 +40,10 @@ test('every mood header is animated with a poster still', () => {
   ]);
   assert.ok(MOODS.every((m) => m.hero.endsWith('.webp') && m.heroSm.endsWith('.webp')));
 });
+
+import { soundPrefFromStorage } from '../app.js';
+test('autoplay sound pref: on unless explicitly paused', () => {
+  assert.equal(soundPrefFromStorage(null), true);
+  assert.equal(soundPrefFromStorage('on'), true);
+  assert.equal(soundPrefFromStorage('off'), false);
+});
