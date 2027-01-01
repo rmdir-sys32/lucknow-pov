@@ -149,6 +149,22 @@
     box-shadow: inset 0 0 0 2px #e9b44c; animation: garland-sway 4s ease-in-out infinite alternate; }
   .marigold-garland i:nth-child(even) { background: #a63d2f; box-shadow: inset 0 0 0 2px #d98a2b; animation-delay: -2s; }
   @keyframes garland-sway { from { transform: translateY(0); } to { transform: translateY(3px); } }
+  /* In-world plaque controls: brass cafe signage, not flat UI pills. */
+  .plaque-btn { font-family: "Fraunces", Georgia, serif; font-weight: 600; letter-spacing: .03em;
+    min-height: 44px; padding: .55rem 1.15rem; color: var(--color-primary-content);
+    background: var(--color-primary); border: 2px solid var(--color-secondary);
+    border-radius: 9999px 9999px 12px 12px;
+    box-shadow: inset 0 0 0 2px rgb(255 250 240 / .35), 0 6px 18px rgb(0 0 0 / .4); }
+  .plaque-btn:hover { transform: translateY(-1px); filter: brightness(1.07); }
+  .plaque-btn:active { transform: scale(.97); }
+  .plaque-btn:focus-visible, .cafe-player .btn:focus-visible {
+    outline: 3px solid var(--color-secondary); outline-offset: 2px; }
+  .cafe-player { border-width: 2px; box-shadow: inset 0 0 0 2px rgb(255 250 240 / .18), 0 10px 28px rgb(0 0 0 / .45); }
+  .cafe-sign::before, .cafe-sign::after { content: ""; position: absolute; top: -34px;
+    width: 2px; height: 36px; background: repeating-linear-gradient(#8a6d3b 0 4px, transparent 4px 7px); }
+  .cafe-sign::before { left: 22%; transform: rotate(9deg); transform-origin: bottom; }
+  .cafe-sign::after { right: 22%; transform: rotate(-9deg); transform-origin: bottom; }
+  .hero-bg, .hero-video { object-position: center bottom; }
   .cafe-sign { position: relative; display: inline-block; background: #fffaf0; color: #3b2416;
     border: 2px solid #b08d57; box-shadow: inset 0 0 0 3px #fffaf0, inset 0 0 0 5px #c96f4a; border-radius: 9999px 9999px 14px 14px;
     padding: .35rem 1.05rem .3rem; box-shadow: 0 0 0 4px rgb(176 141 87 / .25), 0 4px 14px rgb(0 0 0 / .35);
@@ -353,7 +369,7 @@
         <div class="text-[11px] sm:text-xs tracking-wide text-[#5b4632]">Lucknow places worth visiting — eating spots first</div>
       </div>
     </div>
-    <button id="add-open" class="btn btn-secondary btn-sm sm:btn-md shrink-0 mt-2 shadow-lg" type="button">+ Add place</button>
+    <button id="add-open" class="btn plaque-btn shrink-0 mt-2" type="button">+ Add place</button>
   </div>
   <div class="scroll-cue" aria-hidden="true">scroll · enter ↓</div>
   <div class="tile-strip" aria-hidden="true"></div>
