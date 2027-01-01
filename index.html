@@ -125,7 +125,7 @@
   @keyframes garland-sway { from { transform: translateY(0); } to { transform: translateY(3px); } }
   .cafe-sign { position: relative; display: inline-block; background: #fffaf0; color: #3b2416;
     border: 2px solid #b08d57; border-radius: 9999px 9999px 14px 14px;
-    padding: .45rem 1.4rem .35rem; box-shadow: 0 0 0 4px rgb(176 141 87 / .25), 0 4px 14px rgb(0 0 0 / .35);
+    padding: .35rem 1.05rem .3rem; box-shadow: 0 0 0 4px rgb(176 141 87 / .25), 0 4px 14px rgb(0 0 0 / .35);
     text-align: center; }
   .cafe-sign .sign-name { font-family: "Fraunces", Georgia, serif; font-weight: 700;
     letter-spacing: .04em; color: #8a6d3b; line-height: 1.05; }
@@ -215,11 +215,11 @@
   .scene-photographer { bottom: 2%; right: 2.5%; height: 58%; z-index: 3;
     animation: gentle-bob 5s ease-in-out infinite alternate; }
   @keyframes gentle-bob { from { transform: translateY(0); } to { transform: translateY(-5px); } }
-  .scene-cat { bottom: 2.5%; right: 35%; height: 24%; z-index: 5; transform-origin: bottom center;
+  .scene-cat { bottom: 2.5%; right: 13%; height: 21%; z-index: 5; transform-origin: bottom center;
     animation: cat-breathe 3.4s ease-in-out infinite alternate; }
   @keyframes cat-breathe { from { transform: scale(1) rotate(-1deg); }
     to { transform: scale(1.035,1.05) rotate(1.2deg); } }
-  .scene-plant { bottom: -2%; left: -14px; height: 52%; z-index: 6;
+  .scene-plant { bottom: -2%; left: -10px; height: 42%; z-index: 6;
     animation: plant-sway 7s ease-in-out infinite alternate; transform-origin: bottom center; }
   .scene-plant-r { left: auto; right: -14px; transform: scaleX(-1); animation-delay: -3s; }
   @keyframes plant-sway { from { rotate: -1.2deg; } to { rotate: 1.2deg; } }
@@ -232,7 +232,7 @@
     to { transform: translateX(-50%) rotate(1.6deg); } }
   .scene-string { top: 4px; right: 6%; width: min(300px, 38vw); z-index: 5;
     animation: bulb-twinkle 2.8s ease-in-out infinite alternate; }
-  .scene-fan { top: -8px; left: 60%; width: 190px; z-index: 5; transform-origin: 50% 30%;
+  .scene-fan { top: -8px; left: 65%; width: 190px; z-index: 5; transform-origin: 50% 30%;
     animation: fan-spin 1.15s ease-in-out infinite alternate; }
   @keyframes fan-spin { from { transform: scaleX(1) rotate(-2deg); }
     to { transform: scaleX(.82) rotate(2deg); } }
@@ -240,12 +240,17 @@
   .scene-steam { position: absolute; bottom: 20%; left: calc(16% + 26px); z-index: 6; }
   .cafe-scene.scene-paused *, .cafe-scene.scene-paused { animation-play-state: paused !important; }
   @media (max-width: 760px) {
-    .scene-couple, .scene-barista, .scene-cup, .scene-steam { display: none; }
-    .scene-reader { left: 6%; height: 40%; }
-    .scene-photographer { right: 1%; height: 52%; }
-    .scene-cat { right: 38%; height: 20%; }
-    .scene-fan { left: 52%; width: 130px; }
-    .scene-lamp { height: 84px; }
+    .cafe-scene { height: 248px; }
+    .cafe-scene .hero-bg { object-position: 63% 42%; }
+    .cafe-sign { max-width: 60vw; padding: .3rem .8rem .25rem; }
+    .scene-couple, .scene-barista, .scene-cup, .scene-steam,
+    .scene-string { display: none; }
+    .scene-plant { height: 34%; left: -16px; }
+    .scene-plant-r { left: auto; right: -16px; }
+    .scene-cat { right: 17%; height: 62px; bottom: 4px; }
+    .scene-fan { left: 56%; width: 96px; }
+    .scene-lamp { height: 72px; }
+    .scene-garland { width: 210px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .cafe-scene *, .cafe-scene .hero-bg { animation: none !important; }
@@ -265,9 +270,10 @@
   <img class="layer scene-string" src="/assets/string-lights.webp" alt="">
   <img class="layer scene-fan" src="/assets/fan.webp" alt="">
   <!-- Characters parked for now (Alien): waiter/barista/couple/reader/
-       photographer/cat assets stay in assets/ + api/assets.js,
+       photographer assets stay in assets/ + api/assets.js,
        just not rendered. Re-add their <img class="layer scene-...">
        lines here to bring the cafe life back. -->
+  <img class="layer scene-cat" src="/assets/cat.webp" alt="">
   <img class="layer scene-cup" src="/assets/cup.webp" alt="">
   <svg class="steam scene-steam" width="40" height="38" viewBox="0 0 44 40" aria-hidden="true">
     <path d="M10 36 C 6 28, 14 24, 10 14 C 7 7, 11 4, 10 1"/>
@@ -276,10 +282,10 @@
   </svg>
   <img class="layer scene-plant" src="/assets/plant.webp" alt="">
   <img class="layer scene-plant scene-plant-r" src="/assets/plant.webp" alt="">
-  <div class="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 pt-12 sm:pt-14 flex items-start gap-3">
-    <div class="flex-1 flex justify-center">
+  <div class="relative z-10 mx-auto max-w-6xl px-3 sm:px-6 pt-9 sm:pt-12 flex items-start gap-2">
+    <div class="flex-1 flex justify-center min-w-0">
       <div class="cafe-sign">
-        <div class="sign-name text-3xl sm:text-4xl">Lucknow POV</div>
+        <div class="sign-name text-[22px] sm:text-4xl whitespace-nowrap">Lucknow POV</div>
         <div class="text-[11px] sm:text-xs tracking-wide text-[#5b4632]">Lucknow places worth visiting — eating spots first</div>
       </div>
     </div>
