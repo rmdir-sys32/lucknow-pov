@@ -203,12 +203,15 @@ function initCafePlayer() {
   });
 }
 
-/** Header moods: each swaps the header scene + whole-site theme. */
+/** Header moods: each swaps the header scene + whole-site theme.
+ *  Every mood header is an animated 8s silent loop (cat + coffee steam
+ *  in all scenes; water sparkle/movement and plants/leaves in wind
+ *  where present). `hero` is the poster / reduced-motion still. */
 export const MOODS = [
-  { id: 'indian', label: 'Indian', hero: '/assets/hero-video-poster.webp', heroSm: '/assets/hero-video-poster-sm.webp', ambience: 'cafe-murmur.mp3' },
-  { id: 'italian', label: 'Lakeside', hero: '/assets/hero-lakeside.webp', heroSm: '/assets/hero-lakeside-sm.webp', ambience: 'lakeside-terrace.mp3' },
-  { id: 'parisian', label: 'Parisian', hero: '/assets/hero-parisian.webp', heroSm: '/assets/hero-parisian-sm.webp', ambience: 'cafe-murmur.mp3' },
-  { id: 'emerald', label: 'Emerald', hero: '/assets/hero-emerald.webp', heroSm: '/assets/hero-emerald-sm.webp', ambience: 'emerald-evening.mp3' },
+  { id: 'indian', label: 'Indian', video: '/assets/cafe-header.mp4', hero: '/assets/hero-video-poster.webp', heroSm: '/assets/hero-video-poster-sm.webp', ambience: 'cafe-murmur.mp3' },
+  { id: 'italian', label: 'Lakeside', video: '/assets/lakeside-header.mp4', hero: '/assets/hero-lakeside.webp', heroSm: '/assets/hero-lakeside-sm.webp', ambience: 'lakeside-terrace.mp3' },
+  { id: 'parisian', label: 'Parisian', video: '/assets/parisian-header.mp4', hero: '/assets/hero-parisian.webp', heroSm: '/assets/hero-parisian-sm.webp', ambience: 'cafe-murmur.mp3' },
+  { id: 'emerald', label: 'Emerald', video: '/assets/emerald-header.mp4', hero: '/assets/hero-emerald.webp', heroSm: '/assets/hero-emerald-sm.webp', ambience: 'emerald-evening.mp3' },
 ];
 
 export function nextMood(currentId) {
@@ -223,6 +226,26 @@ function initMoodToggle() {
   const video = document.getElementById('hero-video');
   if (!button || !hero) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Animated header: only the active mood's loop downloads (lazy), it
+  // crossfades in over the poster still, and pauses off-screen/hidden.
+  let sceneVisible = true;
+  let currentVideo = null;
+  let swapToken = 0;
+  function syncVideo() {
+    if (!video || reduced) return;
+    if (sceneVisible && !document.hidden && currentVideo) video.play().catch(() => {});
+    else video.pause();
+  }
+  if (video && !reduced) {
+    const sceneEl = document.getElementById('cafe-scene');
+    if (sceneEl && 'IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => {
+        sceneVisible = entries[0].isIntersecting;
+        syncVideo();
+      }, { threshold: 0.05 }).observe(sceneEl);
+    }
+    document.addEventListener('visibilitychange', syncVideo);
+  }
 
   function apply(mood) {
     document.documentElement.dataset.mood = mood.id;
@@ -236,8 +259,28 @@ function initMoodToggle() {
     };
     if (reduced) swap(); else setTimeout(swap, 180);
     if (video) {
-      if (mood.id === 'indian' && !reduced) video.play().catch(() => {});
-      else video.pause();
+      video.poster = mood.hero;
+      if (reduced) {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        currentVideo = null;
+      } else if (currentVideo !== mood.video) {
+        currentVideo = mood.video;
+        const token = ++swapToken;
+        video.style.opacity = '0';
+        video.src = mood.video;
+        video.load();
+        video.addEventListener('canplay', function onCanPlay() {
+          video.removeEventListener('canplay', onCanPlay);
+          if (token !== swapToken) return;
+          video.style.opacity = '1';
+          syncVideo();
+        });
+      } else {
+        video.style.opacity = '1';
+        syncVideo();
+      }
     }
     try { localStorage.setItem('lucknow-pov-mood', mood.id); } catch { /* private mode */ }
     if (ambience.on) setAmbience(mood);

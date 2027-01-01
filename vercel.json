@@ -23,6 +23,18 @@
       "destination": "/api/video"
     },
     {
+      "source": "/assets/lakeside-header.mp4",
+      "destination": "/api/video-lakeside"
+    },
+    {
+      "source": "/assets/parisian-header.mp4",
+      "destination": "/api/video-parisian"
+    },
+    {
+      "source": "/assets/emerald-header.mp4",
+      "destination": "/api/video-emerald"
+    },
+    {
       "source": "/assets/music/emerald-evening.mp3",
       "destination": "/api/music-emerald-evening"
     },

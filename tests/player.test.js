@@ -32,3 +32,11 @@ test('moods cycle indian -> italian -> emerald -> indian', () => {
   assert.equal(nextMood('emerald').id, 'indian');
   assert.equal(nextMood('bogus').id, 'indian');
 });
+
+test('every mood header is animated with a poster still', () => {
+  assert.deepEqual(MOODS.map((m) => m.video), [
+    '/assets/cafe-header.mp4', '/assets/lakeside-header.mp4',
+    '/assets/parisian-header.mp4', '/assets/emerald-header.mp4',
+  ]);
+  assert.ok(MOODS.every((m) => m.hero.endsWith('.webp') && m.heroSm.endsWith('.webp')));
+});

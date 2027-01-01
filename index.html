@@ -287,19 +287,16 @@
   .scene-cup { bottom: 3%; left: 16%; height: 21%; z-index: 5; }
   .scene-steam { position: absolute; bottom: 20%; left: calc(16% + 26px); z-index: 6; }
   .cafe-scene.scene-paused *, .cafe-scene.scene-paused { animation-play-state: paused !important; }
+  /* Every mood header is an animated loop over its poster still:
+     cat + coffee steam in all scenes, water sparkle/movement and
+     plants/leaves in wind where present. Poster shows until the
+     active mood's video can play, and alone under reduced-motion. */
   .hero-video { position: absolute; inset: 0; width: 100%; height: 100%;
-    object-fit: cover; object-position: center 42%; display: none; }
-  [data-mood="indian"] .hero-video { display: block; }
-  [data-mood="indian"] .hero-bg { display: none; }
-  /* Indian mood scene (video) already has cat/plants/lamps/steam. */
-  [data-mood="indian"] .cafe-scene .layer, [data-mood="indian"] .scene-steam { display: none; }
-  /* Italian/emerald heroes already include cat + cup. */
-  [data-mood="italian"] .scene-cat, [data-mood="italian"] .scene-cup,
-  [data-mood="italian"] .scene-steam, [data-mood="emerald"] .scene-cat,
-  [data-mood="emerald"] .scene-cup, [data-mood="emerald"] .scene-steam { display: none; }
+    object-fit: cover; object-position: center bottom; display: block; opacity: 0; }
+  .cafe-scene .layer, .scene-steam { display: none; }
   .hero-bg, .hero-video { transform: translate(var(--px, 0px), var(--py, 0px)) scale(1.05); }
   .hero-bg { transition: opacity .45s cubic-bezier(.23,1,.32,1), transform .35s cubic-bezier(.23,1,.32,1); }
-  .hero-video { transition: transform .35s cubic-bezier(.23,1,.32,1); }
+  .hero-video { transition: opacity .45s cubic-bezier(.23,1,.32,1), transform .35s cubic-bezier(.23,1,.32,1); }
   /* Emil polish: press feedback + exact-property transitions */
   .cafe-player .btn, .cafe-header .btn { transition: transform .16s cubic-bezier(.23,1,.32,1), background-color .2s ease, color .2s ease; }
   .cafe-player .btn:active, .cafe-header .btn:active { transform: scale(.97); }
@@ -327,11 +324,14 @@
   [data-mood="emerald"] .cafe-player { background: #0e3b2e; color: #f7f3e8; border-color: #c9a227; }
   [data-mood="italian"] .tile-strip { background-color: #eef4fb; border-top-color: #1756a9; }
   [data-mood="emerald"] .tile-strip { background-color: #e9e4d2; border-top-color: #0e5c46; }
-  @media (prefers-reduced-motion: reduce) { .hero-video { display: none !important; }
-    [data-mood="indian"] .hero-bg { display: block; } }
+  @media (prefers-reduced-motion: reduce) { .hero-video { display: none !important; } }
   @media (max-width: 760px) {
     .cafe-scene { height: 68svh; min-height: 420px; }
-    .cafe-scene .hero-bg { object-position: 63% 42%; }
+    .cafe-scene .hero-bg, .cafe-scene .hero-video { object-position: 68% bottom; }
+    /* Mobile focal points keep table/cup/cat in frame per mood. */
+    [data-mood="italian"] .hero-bg, [data-mood="italian"] .hero-video { object-position: 42% bottom; }
+    [data-mood="parisian"] .hero-bg, [data-mood="parisian"] .hero-video { object-position: 62% bottom; }
+    [data-mood="emerald"] .hero-bg, [data-mood="emerald"] .hero-video { object-position: 40% bottom; }
     .cafe-sign { max-width: 60vw; padding: .3rem .8rem .25rem; }
     .scene-couple, .scene-barista, .scene-cup, .scene-steam,
     .scene-string { display: none; }
@@ -351,13 +351,13 @@
 <body class="bg-base-200 min-h-screen">
 
 <header class="cafe-header cafe-scene" id="cafe-scene">
-  <video class="hero-video" id="hero-video" autoplay muted loop playsinline
-         poster="/assets/hero-video-poster.webp" aria-hidden="true">
-    <source src="/assets/cafe-header.mp4" type="video/mp4">
-  </video>
   <img class="hero-bg" id="hero-bg-img" src="/assets/hero-video-poster.webp"
        srcset="/assets/hero-video-poster-sm.webp 900w, /assets/hero-video-poster.webp 1600w"
        sizes="100vw" alt="">
+  <!-- Animated mood scene; app.js sets the active mood's loop only
+       (lazy), poster still above shows until it can play. -->
+  <video class="hero-video" id="hero-video" muted loop playsinline preload="none"
+         poster="/assets/hero-video-poster.webp" aria-hidden="true"></video>
   <!-- Characters parked for now (Alien): waiter/barista/couple/reader/
        photographer assets stay in assets/ + api/assets.js,
        just not rendered. Re-add their

@@ -9,6 +9,15 @@ import handler from '../api/places.js';
 import imageHandler from '../api/image.js';
 import assetsHandler from '../api/assets.js';
 import videoHandler from '../api/video.js';
+import videoLakeside from '../api/video-lakeside.js';
+import videoParisian from '../api/video-parisian.js';
+import videoEmerald from '../api/video-emerald.js';
+const VIDEO_ROUTES = {
+  '/assets/cafe-header.mp4': videoHandler,
+  '/assets/lakeside-header.mp4': videoLakeside,
+  '/assets/parisian-header.mp4': videoParisian,
+  '/assets/emerald-header.mp4': videoEmerald,
+};
 import ambMurmur from '../api/music-cafe-murmur.js';
 import ambLakeside from '../api/music-lakeside-terrace.js';
 import ambEmerald from '../api/music-emerald-evening.js';
@@ -50,7 +59,7 @@ createServer(async (req, res) => {
       return res;
     };
     res.send = (payload) => { res.end(payload); return res; };
-    if (url.pathname === '/assets/cafe-header.mp4') return videoHandler(req, res);
+    if (VIDEO_ROUTES[url.pathname]) return VIDEO_ROUTES[url.pathname](req, res);
     if (MUSIC_ROUTES[url.pathname]) return MUSIC_ROUTES[url.pathname](req, res);
     if (url.pathname.startsWith('/assets/')) {
       req.url = `/api/assets?name=${encodeURIComponent(url.pathname.slice('/assets/'.length))}`;

@@ -225,14 +225,20 @@ GIF scene may replace the layered header later; structure is
 background layer + title sign + Add place button, easy to swap.
 
 **Header moods** (🎨 button in the player pill, persisted in
-`localStorage`): Indian-Mediterranean (default; header is an 8s silent
-looping MP4 scene — cat, steam, counter, lamps — with poster fallback
-and poster-only under `prefers-reduced-motion`; decor layers hidden so
-nothing double-renders), Italian Lakeside (reference-photo scene: pasta table POV over a lake,
-cobalt/white/lemon; the earlier Amalfi hero stays in assets/ as an
-alternate), Parisian (reference-photo scene: checkered floor, blue
-mosaic tables, red accents), and Emerald (deep emerald/gold/cream). Each mood swaps the
-header scene and the whole-site daisyUI tokens. The header is
+`localStorage`): Indian-Mediterranean (default), Italian Lakeside
+(reference-photo scene: pasta table POV over a lake, cobalt/white/
+lemon; the earlier Amalfi hero stays in assets/ as an alternate),
+Parisian (reference-photo scene: checkered floor, blue mosaic tables,
+red accents), and Emerald (deep emerald/gold/cream). **Every mood
+header is animated**: an 8s silent looping MP4 scene with the cat and
+coffee steam present and moving in all of them, water sparkling/
+moving (lake, fountain, river lights) and plants/leaves moving in
+the wind where present. Only the active mood's loop downloads (lazy);
+it crossfades in over the poster still, pauses off-screen and when
+the tab is hidden, and the poster alone shows under
+`prefers-reduced-motion`. Decor layers stay hidden so nothing
+double-renders. Each mood swaps the header scene and the whole-site
+daisyUI tokens. The header is
 immersive: the scene fills most of the first screen (you are sitting
 at the cafe table), directory below the fold, flat 2D mouse parallax
 on desktop, scroll cue into the directory. Motion follows Emil
@@ -247,8 +253,9 @@ Cutout stickers (plant/cat/cup) decorate the UI only — section
 headers and footer — never pasted over the header scene, which is one
 cohesive illustration/video. Seated-POV scene assets are being
 prepared separately; swapping them in per mood is a follow-up in the
-local copy (header anchors the scene at its bottom edge). Video ships via
-`api/video.js` (base64 route; regenerate `node scripts/build-video.mjs`);
+local copy (header anchors the scene at its bottom edge). Videos ship via
+`api/video*.js` (one base64 route per mood; regenerate
+`node scripts/build-video.mjs`);
 the heavy GIF versions are deliberately not in the repo. Animations pause
 off-screen (IntersectionObserver) and are fully static under
 `prefers-reduced-motion`.
