@@ -201,6 +201,22 @@ function initCafePlayer() {
   volume.addEventListener('input', () => {
     audio.volume = clampVolume(volume.value / 100) * 0.8;
   });
+
+  // Shrink: collapse the translucent pill into a round button docked
+  // bottom-right; tap it to expand back. State persists.
+  const shrink = document.getElementById('player-shrink');
+  if (shrink) {
+    const applyShrunk = (shrunk) => {
+      player.classList.toggle('shrunk', shrunk);
+      shrink.setAttribute('aria-expanded', String(!shrunk));
+      shrink.setAttribute('aria-label', shrunk ? 'Expand player' : 'Shrink player');
+      try { localStorage.setItem('lucknow-pov-player-shrunk', shrunk ? '1' : '0'); } catch { /* private mode */ }
+    };
+    let savedShrunk = false;
+    try { savedShrunk = localStorage.getItem('lucknow-pov-player-shrunk') === '1'; } catch { /* private mode */ }
+    applyShrunk(savedShrunk);
+    shrink.addEventListener('click', () => applyShrunk(!player.classList.contains('shrunk')));
+  }
 }
 
 /** Header moods: each swaps the header scene + whole-site theme.

@@ -159,7 +159,7 @@
   .plaque-btn:active { transform: scale(.97); }
   .plaque-btn:focus-visible, .cafe-player .btn:focus-visible {
     outline: 3px solid var(--color-secondary); outline-offset: 2px; }
-  .cafe-player { border-width: 2px; box-shadow: inset 0 0 0 2px rgb(255 250 240 / .18), 0 10px 28px rgb(0 0 0 / .45); }
+  .cafe-player { border-width: 1.5px; box-shadow: inset 0 1px 0 rgb(255 250 240 / .35), 0 10px 28px rgb(0 0 0 / .35); }
   .cafe-sign::before, .cafe-sign::after { content: ""; position: absolute; top: -34px;
     width: 0; height: 36px; border-left: 2px dotted #8a6d3b; }
   .cafe-sign::before { left: 22%; transform: rotate(9deg); transform-origin: bottom; }
@@ -210,12 +210,38 @@
     .steam path { opacity: .5; }
   }
 
-  /* --- Minimalist cafe music player --- */
+  /* --- Minimalist cafe music player: translucent glass plaque.
+     Scene shows through; dark-enough tint keeps text readable on
+     bright Lakeside/Parisian scenes. Shrink button docks it as a
+     small round button bottom-right. --- */
   .cafe-player { position: fixed; left: 50%; transform: translateX(-50%);
     bottom: calc(.8rem + env(safe-area-inset-bottom)); z-index: 20;
     display: flex; align-items: center; gap: .65rem; max-width: calc(100vw - 1.5rem);
-    background: #2b1a12; color: #f7ead2; border: 1px solid #b08d57; border-radius: 9999px;
-    padding: .4rem .9rem .4rem .45rem; box-shadow: 0 8px 24px rgb(43 26 18 / .4); }
+    background: rgb(43 26 18 / .58); color: #f7ead2;
+    -webkit-backdrop-filter: blur(14px) saturate(1.35);
+    backdrop-filter: blur(14px) saturate(1.35);
+    border: 1px solid rgb(232 201 138 / .55); border-radius: 9999px;
+    padding: .4rem .9rem .4rem .45rem;
+    transition: transform .38s cubic-bezier(.23,1,.32,1), opacity .3s ease,
+      background-color .3s ease, border-color .3s ease, padding .38s cubic-bezier(.23,1,.32,1); }
+  .cafe-player .btn { color: inherit; text-shadow: 0 1px 4px rgb(0 0 0 / .45); }
+  #player-shrink { flex: none; }
+  #player-shrink .icon-note { display: none; }
+  .cafe-player.shrunk { left: auto; right: calc(.9rem + env(safe-area-inset-right));
+    transform: translateX(0); width: 54px; height: 54px; padding: 0;
+    justify-content: center; border-radius: 9999px; }
+  .cafe-player.shrunk > *:not(#player-shrink) { display: none; }
+  .cafe-player.shrunk #player-shrink { width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center; }
+  .cafe-player.shrunk #player-shrink .icon-chevron { display: none; }
+  .cafe-player.shrunk #player-shrink .icon-note { display: block; }
+  .cafe-player.shrunk.playing #player-shrink .icon-note {
+    animation: note-pulse 1.6s ease-in-out infinite; }
+  @keyframes note-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+  @media (prefers-reduced-motion: reduce) {
+    .cafe-player { transition: opacity .2s ease; }
+    .cafe-player.shrunk.playing #player-shrink .icon-note { animation: none; }
+  }
   .eq-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
   .eq-bars i { width: 3px; height: 4px; border-radius: 2px; background: #e9b44c; }
   .cafe-player.playing .eq-bars i { animation: eq-bounce .9s ease-in-out infinite alternate; }
@@ -313,15 +339,15 @@
   @keyframes cue-bob { 0%,100% { transform: translate(-50%,0); } 50% { transform: translate(-50%,6px); } }
   [data-mood="parisian"] .cafe-sign { border-color: #1c1c1e; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #b63a2e; }
   [data-mood="parisian"] .sign-name { color: #1c1c1e; }
-  [data-mood="parisian"] .cafe-player { background: #1c1c1e; color: #fff; border-color: #b63a2e; }
+  [data-mood="parisian"] .cafe-player { background: rgb(28 28 30 / .6); color: #fff; border-color: rgb(182 58 46 / .7); }
   [data-mood="parisian"] .scene-cat, [data-mood="parisian"] .scene-cup,
   [data-mood="parisian"] .scene-steam { display: none; }
   [data-mood="italian"] .cafe-sign { border-color: #1756a9; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #f2c94c; }
   [data-mood="italian"] .sign-name { color: #1756a9; }
   [data-mood="emerald"] .cafe-sign { border-color: #c9a227; box-shadow: inset 0 0 0 3px #f7f3e8, inset 0 0 0 5px #0e5c46; }
   [data-mood="emerald"] .sign-name { color: #0e5c46; }
-  [data-mood="italian"] .cafe-player { background: #123a6b; color: #fff; border-color: #f2c94c; }
-  [data-mood="emerald"] .cafe-player { background: #0e3b2e; color: #f7f3e8; border-color: #c9a227; }
+  [data-mood="italian"] .cafe-player { background: rgb(18 58 107 / .58); color: #fff; border-color: rgb(242 201 76 / .65); }
+  [data-mood="emerald"] .cafe-player { background: rgb(14 59 46 / .58); color: #f7f3e8; border-color: rgb(201 162 39 / .65); }
   [data-mood="italian"] .tile-strip { background-color: #eef4fb; border-top-color: #1756a9; }
   [data-mood="emerald"] .tile-strip { background-color: #e9e4d2; border-top-color: #0e5c46; }
   @media (prefers-reduced-motion: reduce) { .hero-video { display: none !important; } }
@@ -477,6 +503,11 @@
     <input id="player-volume" class="range range-secondary range-xs w-16 sm:w-20" type="range"
            min="0" max="100" value="55" aria-label="Music volume">
   </label>
+  <button id="player-shrink" class="btn btn-ghost btn-xs btn-circle" type="button"
+          aria-label="Shrink player" aria-expanded="true">
+    <svg class="icon-chevron h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    <svg class="icon-note h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+  </button>
 </div>
 
 <dialog id="add-modal" class="modal modal-bottom sm:modal-middle">
