@@ -962,22 +962,20 @@
     /* Content now sits right below the scene; no scroll cue needed. */
     .scroll-cue { display: none; }
     main { padding-top: .8rem; }
-    /* Japanese mood covers the whole screen (Alien): full-bleed
-       cover, no letterbox/backdrop bands, counter/cat/staff focal. */
-    html[data-mood="japanese"] header.cafe-scene { height: 100svh; min-height: 100svh; }
-    html[data-mood="japanese"] header.cafe-scene .hero-backdrop { display: none; }
+    /* Japanese scene fits the standard header (Alien): header size
+       unchanged, 16:9 content cover-fitted into the scene slot,
+       counter/cat/staff focal, no letterbox gap, no size jump. */
     html[data-mood="japanese"] header.cafe-scene .hero-bg,
     html[data-mood="japanese"] header.cafe-scene .hero-video {
-      top: 0; height: 100%; object-fit: cover; object-position: 50% 55%;
-      -webkit-mask-image: none; mask-image: none; }
+      object-position: 50% 60%; }
     html[data-mood="japanese"] body.virtual-cafe header.cafe-scene .hero-bg,
     html[data-mood="japanese"] body.virtual-cafe header.cafe-scene .hero-video {
       object-fit: cover; object-position: 50% 55%; }
   }
   @media (min-width: 641px) {
-    html[data-mood="japanese"] header.cafe-scene { height: 100svh; min-height: 100svh; }
+    /* Same header height as other moods; content fitted inside. */
     html[data-mood="japanese"] .hero-bg, html[data-mood="japanese"] .hero-video {
-      object-fit: cover; object-position: 50% 55%; }
+      object-fit: cover; object-position: 50% 60%; }
   }
 </style>
 </head>
