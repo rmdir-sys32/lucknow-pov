@@ -372,6 +372,80 @@
     .cafe-scene *, .cafe-scene .hero-bg { animation: none !important; }
     .scene-waiter { transform: translateX(180%); }
   }
+
+  /* --- Paper-tag component language (adapted from Alien's style
+     reference): aged paper, square corners, physical shadows,
+     stamped-label buttons, mono micro-labels. Mood tokens tint it;
+     the player stays translucent glass per Alien's explicit ask. --- */
+  :root {
+    --paper: #f6ecd4; --paper-2: #f8eed8; --paper-ink: #3d2f23;
+    --paper-edge: #b9a27e; --paper-shadow: 0 18px 35px rgb(90 65 35 / .22);
+    --stamp: #c05238; --stamp-dark: #9e3a26;
+    --airmail-a: #5e9691; --airmail-b: #d96a55;
+  }
+  [data-mood="italian"] { --paper: #f3ecd9; --airmail-a: #1756a9; --airmail-b: #d96f32; --stamp: #1d5f7a; --stamp-dark: #14455a; }
+  [data-mood="parisian"] { --paper: #f7efe2; --airmail-a: #1e4fa3; --airmail-b: #c62f2f; --stamp: #c62f2f; --stamp-dark: #9e2424; }
+  [data-mood="emerald"] {
+    --paper: #0e3a2b; --paper-2: #11402f; --paper-ink: #f3ead2;
+    --paper-edge: #8a6d3b; --paper-shadow: 0 18px 35px rgb(0 0 0 / .45);
+    --airmail-a: #c9a24b; --airmail-b: #2e6b52; --stamp: #c9a24b; --stamp-dark: #9a7a2e;
+  }
+  .place-card { background: var(--paper); color: var(--paper-ink);
+    border: 1px solid var(--paper-edge); border-radius: 2px;
+    box-shadow: var(--paper-shadow); }
+  .place-card:hover { transform: translateY(-2px); }
+  .place-card { transition: transform 180ms ease-out, box-shadow 180ms ease-out; }
+  .luxury-panel { border-radius: 2px; box-shadow: var(--paper-shadow);
+    border-top: 12px solid transparent;
+    border-image: repeating-linear-gradient(45deg,
+      var(--airmail-a) 0 14px, var(--paper-2) 14px 22px,
+      var(--airmail-b) 22px 36px, var(--paper-2) 36px 44px) 12; }
+  .luxury-panel .place-card { background: var(--paper-2); }
+  #map { border-radius: 2px; border: 1px solid var(--paper-edge);
+    box-shadow: var(--paper-shadow); }
+  .badge { border-radius: 3px; background: var(--paper-2); color: var(--paper-ink);
+    border: 1px solid var(--paper-edge); box-shadow: 0 2px 5px rgb(90 65 35 / .18);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  #category-chips .btn, .btn:not(.btn-circle):not(.plaque-btn) {
+    border-radius: 6px; }
+  #category-chips .btn { background: #f7eed6; color: #3d2f23;
+    border: 1px solid #b9a27e; font-size: 13px; font-weight: 600;
+    box-shadow: 0 2px 6px rgb(90 65 35 / .16);
+    transition: transform 160ms ease-out, background-color 160ms ease-out; }
+  #category-chips .btn:hover { transform: translateY(-1px); }
+  [data-mood="emerald"] #category-chips .btn { background: #11402f; color: #f3ead2; border-color: #8a6d3b; }
+  #category-chips .btn.btn-neutral, #category-chips .btn[aria-pressed="true"] {
+    background: var(--stamp); color: #fff7e8; border-color: var(--stamp-dark);
+    border-bottom: 3px solid var(--stamp-dark); }
+  .btn-primary { background: var(--stamp); color: #fff7e8;
+    border: 1px solid var(--stamp-dark); border-bottom: 3px solid var(--stamp-dark);
+    border-radius: 6px; box-shadow: 0 6px 14px rgb(90 65 35 / .28);
+    transition: transform 170ms ease-out, filter 170ms ease-out; }
+  .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+  .btn-primary:active { transform: translateY(1px); border-bottom-width: 1px; }
+  .plaque-btn { border-radius: 6px; border-bottom: 3px solid var(--stamp-dark);
+    transition: transform 170ms ease-out, filter 170ms ease-out; }
+  .input, .select, .textarea, .file-input {
+    background: #fff9ec; color: #3d2f23; border: 1px solid #b7a184;
+    border-radius: 3px; box-shadow: inset 0 2px 5px rgb(90 65 35 / .12); }
+  [data-mood="emerald"] .input, [data-mood="emerald"] .select,
+  [data-mood="emerald"] .textarea, [data-mood="emerald"] .file-input {
+    background: #0a2e22; color: #f3ead2; border-color: #8a6d3b; }
+  .input:focus, .select:focus, .textarea:focus, .file-input:focus {
+    border-color: #7a5c3d; outline: 2px solid rgb(217 138 75 / .55); outline-offset: 1px; }
+  .modal-box { background: var(--paper-2); color: var(--paper-ink);
+    border-radius: 2px; box-shadow: 0 24px 50px rgb(60 40 20 / .4);
+    border-top: 12px solid transparent;
+    border-image: repeating-linear-gradient(45deg,
+      var(--airmail-a) 0 14px, var(--paper-2) 14px 22px,
+      var(--airmail-b) 22px 36px, var(--paper-2) 36px 44px) 12; }
+  .modal::backdrop { background: rgb(43 26 18 / .55); }
+  .cafe-sign .sign-name { text-shadow: 2px 2px 0 #d98a4b; }
+  #player-status, .fieldset-legend {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; }
+  main h2 { letter-spacing: .01em; }
 </style>
 </head>
 <body class="bg-base-200 min-h-screen">
