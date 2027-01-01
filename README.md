@@ -212,10 +212,11 @@ gradients. The light CARTO basemap stays, as it fits the cream theme.
 
 The header is a moving anime cafe scene built from image assets in
 `assets/` (hero cafe interior with Lucknow domes through a jaali arch,
-character/decor cutouts with transparent backgrounds): a waiter walks
-the floor with a tray, seated figures bob gently, the cat breathes,
-lamps and garland sway, the fan rocks, steam rises from a cup, string
-lights twinkle, and the background drifts slowly. Animations pause
+character/decor cutouts with transparent backgrounds). Characters are
+parked for now (Alien's call): their assets stay in `assets/` but are
+not rendered. The scene life is decor: lamps and garland sway, the
+fan rocks, steam rises from a cup, string lights twinkle, plants
+sway in the foreground, and the background drifts slowly. Animations pause
 off-screen (IntersectionObserver) and are fully static under
 `prefers-reduced-motion`.
 
