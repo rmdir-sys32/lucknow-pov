@@ -550,6 +550,7 @@
   /* --- Virtual Cafe: whole-window seated scene, pomodoro on top,
      player below. In-world paper/plaque family, mood tokens. --- */
   .virtual-cafe-ui { display: none; }
+  body:not(.virtual-cafe) .virtual-cafe-ui { display: none !important; }
   body.virtual-cafe { overflow: hidden; }
   body.virtual-cafe main, body.virtual-cafe .scroll-cue,
   body.virtual-cafe .tile-strip, body.virtual-cafe .cafe-sign,
@@ -873,10 +874,14 @@
     .pomodoro .btn { min-height: 40px; }
     .pomodoro-presets .btn { min-height: 36px; padding-inline: .5rem; }
     .pomodoro-sessions { font-size: 9.5px; }
+    /* Exit cross only in Virtual Cafe (Alien screenshot: X showed in
+       normal view because this ID rule's display:flex overrode
+       .virtual-cafe-ui{display:none}). Scope display to the mode. */
+    body.virtual-cafe #virtual-cafe-exit { display: flex; }
     #virtual-cafe-exit { top: calc(.6rem + env(safe-area-inset-top));
       right: calc(.6rem + env(safe-area-inset-right));
       width: 44px; height: 44px; min-height: 44px; padding: 0;
-      display: flex; align-items: center; justify-content: center; }
+      align-items: center; justify-content: center; }
     #virtual-cafe-exit .exit-label { display: none; }
 
     /* Directory overflow guards. */
@@ -923,7 +928,9 @@
       object-fit: contain; object-position: center 55%; }
     .header-top { padding-top: calc(.5rem + env(safe-area-inset-top));
       gap: .4rem; }
-    .header-actions { margin-top: 0; }
+    /* Buttons on the right (Alien), sign stays centred above. */
+    .header-actions { margin-top: 0; align-self: flex-end;
+      justify-content: flex-end; }
     .cafe-sign { padding: .25rem .8rem .2rem; }
     .cafe-sign .sign-name { font-size: 18px; }
     .cafe-sign .sign-name img { width: 24px; height: 24px;
