@@ -625,9 +625,11 @@ function cardHtml(place, { visited = false, selected = false, showEdit = true } 
          class="absolute inset-0 h-full w-full object-cover" loading="lazy"
          referrerpolicy="no-referrer" onerror="this.remove()">`
     : '';
-  const note = place.note ? `<p class="text-[13px] leading-snug">${escapeHtml(place.note)}</p>` : '';
-  const address = place.address
-    ? `<p class="text-xs opacity-60">${escapeHtml(place.address)}</p>` : '';
+  // Note/address always render (empty keeps the fixed-height slot) so
+  // every mug card is the same size; address truncates to 2 lines with
+  // the full text in the tooltip and behind Open in Maps.
+  const note = `<p class="card-note text-[13px]">${escapeHtml(place.note || '')}</p>`;
+  const address = `<p class="card-address text-xs opacity-60" title="${escapeHtml(place.address || '')}">${escapeHtml(place.address || '')}</p>`;
   const showOnMap = hasCoords(place)
     ? `<button class="btn btn-ghost btn-sm btn-square card-icon-btn" type="button" data-show-on-map="${escapeHtml(place.id)}" title="Show on map" aria-label="Show ${escapeHtml(place.name)} on map"><i class="ph ph-map-pin" aria-hidden="true"></i></button>`
     : '';
