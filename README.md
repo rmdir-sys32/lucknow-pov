@@ -13,9 +13,10 @@ API + Neon. No framework, no build step.
 
 ## Adding is public
 
-By Alien's choice, **anyone with the link can add places and change
-place logos** (the Add/Change logo button on each card) — there is no
-password and no login. Guards against abuse instead:
+By Alien's choice, **anyone with the link can add places and edit
+their info** (the Edit button on each card: name, category, note,
+address, Maps link, logo) — there is no password and no login.
+Guards against abuse instead:
 
 - Only Google Maps links are accepted (`maps.app.goo.gl`, `goo.gl/maps`,
   `maps.google.*`, `google.*/maps`), checked again on every redirect
@@ -23,14 +24,14 @@ password and no login. Guards against abuse instead:
 - Length caps: category 60, note 1000, name 200 characters.
 - The same Maps link cannot be added twice (409).
 - A honeypot form field silently drops bots that fill it.
-- Per-IP rate limit: 10 adds/logo-edits per hour, 30/day, shared across
+- Per-IP rate limit: 10 adds/edits per hour, 30/day, shared across
   both. IPs are HMAC-hashed in `lucknow_pov.rate_limits`; raw IPs are
   never stored or returned.
 - Uploaded logos are magic-byte checked (PNG/JPG/WebP/GIF only, no SVG),
   capped at 2 MB server-side, and served with `nosniff` + sandbox CSP.
 
 Residual risk: a determined human (or a botnet under the per-IP limits) can
-still add junk places or swap a place's logo for something else, and there
+still add junk places, edit a place's info, or swap its logo, and there
 is no delete UI yet — cleanup means deleting rows in Neon. If that becomes
 a problem, flipping to password-only adding/editing is a small change:
 check a password field against an env var at the top of the POST/PATCH
@@ -65,18 +66,36 @@ Manual `name` / logo in the form always win over fetched values.
 If the fetch fails, the place is still saved with no photo and the card
 shows a clean placeholder.
 
+## Editing a place
+
+Every card has an **Edit** button opening one modal: name, category
+(datalist of existing categories + Food/Luxury Cafes presets, or type
+your own), note, address, Google Maps link, and logo (upload or image
+URL, same fields as the Add form). The form sends only the fields that
+actually changed (diff-only), and `PATCH /api/places` accepts
+`{ id, name?, category?, note?, address?, maps_url?, image_url? |
+image_upload? }` under the same honeypot + rate-limit guards as adding.
+Name and category must stay non-empty; note/address may be cleared.
+
+When the Maps link changes, details are re-fetched from the new link.
+Precedence, highest first: fields edited in the same request, then an
+existing uploaded/pasted logo (`places.image_source` is `upload`/`url`),
+then fetched name/address/photo/coords, then the old values.
+Category and note are never fetched. If the re-fetch fails, nothing is
+saved and the modal says so. A Maps link already used by another place
+is a friendly 409, nothing saved. There is no delete UI.
+
 ## Logos: upload, paste, or change later
 
-Every card has an **Add logo** / **Change logo** button, and the Add place
-form has the same fields: upload a PNG/JPG/WebP/GIF (resized to max 512px
-in the browser, preview shown, 2 MB hard cap server-side) or paste a
-direct image URL. Uploaded bytes are stored in Neon
-(`places.image_data` + `image_content_type`) and served same-origin by
-`GET /api/image?id=<place id>` with immutable caching (the `?v=` in
-`image_url` changes on every edit). Image bytes are never included in
-`GET /api/places`. `PATCH /api/places` with `{ id, image_url? |
-image_upload? }` does the edit, under the same honeypot + rate-limit
-guards as adding.
+The Add form and the Edit modal both accept a logo: upload a
+PNG/JPG/WebP/GIF (resized to max 512px in the browser, preview shown,
+2 MB hard cap server-side) or paste a direct image URL. Uploaded bytes
+are stored in Neon (`places.image_data` + `image_content_type`) and
+served same-origin by `GET /api/image?id=<place id>` with immutable
+caching (the `?v=` in `image_url` changes on every edit).
+`places.image_source` (`upload` | `url` | `fetched`) records where the
+current image came from so a Maps re-fetch never replaces a logo a
+person chose. Image bytes are never included in `GET /api/places`.
 
 ### Honest limits of Maps image fetching
 
@@ -99,6 +118,12 @@ HTML page; using it literally would mean a React/Vite or Next rewrite.
 Instead the page uses **MapLibre GL JS directly** (pinned CDN build) —
 the same engine mapcn wraps — with the same free CARTO basemap
 (`positron-gl-style`, OpenStreetMap data, attribution shown), no API key.
+
+A **Hide map / Show map** toggle above the map hides the map window
+and tour bar together (cards move up, no gap); the choice persists in
+`localStorage` (`lucknow-pov-map-visible`), showing it again resizes
+the map so tiles/markers render correctly, and tour actions auto-show
+it. Filter/sort/search work either way.
 
 It is deliberately simple: one fixed-height window on the light CARTO
 Positron basemap, Lucknow-centred by default (zoom clamped to the city),
@@ -136,7 +161,8 @@ CREATE TABLE lucknow_pov.places (
   created_at  timestamptz NOT NULL DEFAULT now(),
   updated_at  timestamptz NOT NULL DEFAULT now(),
   image_data         bytea,  -- uploaded logo bytes, served via /api/image
-  image_content_type text    -- sniffed MIME: png/jpeg/webp/gif only
+  image_content_type text,   -- sniffed MIME: png/jpeg/webp/gif only
+  image_source       text    -- upload | url | fetched (logo precedence)
 );
 
 CREATE TABLE lucknow_pov.rate_limits (
@@ -171,6 +197,16 @@ adding is public (see above).
 - `lib/db.js` — Neon HTTP SQL helper
 - `tests/*.test.js` — `node --test` (offline; fetch/DB stubbed)
 - `scripts/dev-server.mjs` — local static + API server
+
+## Theme
+
+Luxury-cafe theme (Alien's request), visual only: a daisyUI custom
+theme (`luxury-cafe` in `index.html`) — warm ivory/cream surfaces,
+deep espresso-brown header/text, muted brass/gold accents and borders,
+Fraunces serif display headings with Inter body text, cafe-menu cards
+with brass category badges, brass-ringed round photo markers, and the
+Luxury Cafes section as an espresso panel with cream/gold text. No
+gradients. The light CARTO basemap stays, as it fits the cream theme.
 
 ## Tour mode, filter, sort, Luxury Cafes
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="luxury-cafe">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +7,9 @@
 <title>Lucknow POV — Lucknow places worth visiting</title>
 <meta name="description" content="Lucknow POV: a personal directory of places to visit in Lucknow, mainly uncommon eating spots, saved from Google Maps links with notes and categories.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- daisyUI 5 + Tailwind CSS 4 (CDN build, no build step) -->
 <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
@@ -15,37 +18,78 @@
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
+  /* Luxury-cafe daisyUI theme: warm ivory/cream, deep espresso brown,
+     muted brass/gold accents. No gradients. Gold is for accents and
+     borders; body text stays espresso for readable contrast. */
+  [data-theme="luxury-cafe"] {
+    color-scheme: light;
+    --color-base-100: #fffaf0;
+    --color-base-200: #f4e9d6;
+    --color-base-300: #e3d0ae;
+    --color-base-content: #2b1a12;
+    --color-primary: #3b2416;
+    --color-primary-content: #f7ead2;
+    --color-secondary: #b08d57;
+    --color-secondary-content: #2b1a12;
+    --color-accent: #8a6d3b;
+    --color-accent-content: #fffaf0;
+    --color-neutral: #2b1a12;
+    --color-neutral-content: #f7ead2;
+    --color-info: #5b7a8c;
+    --color-info-content: #fffaf0;
+    --color-success: #4c7a4c;
+    --color-success-content: #fffaf0;
+    --color-warning: #b07d2b;
+    --color-warning-content: #2b1a12;
+    --color-error: #a63d2f;
+    --color-error-content: #fffaf0;
+    --radius-selector: 1rem;
+    --radius-field: 0.5rem;
+    --radius-box: 1rem;
+    --size-selector: 0.25rem;
+    --size-field: 0.25rem;
+    --border: 1px;
+    --depth: 1;
+    --noise: 0;
+  }
+  body { font-family: "Inter", ui-sans-system, system-ui, sans-serif; }
+  .font-display { font-family: "Fraunces", Georgia, serif; }
+  .modal-box { border: 1px solid var(--color-base-300); }
+  .maplibregl-ctrl-group { background: #fffaf0; border: 1px solid #d8c096; border-radius: 0.75rem; overflow: hidden; }
+  .maplibregl-ctrl-attrib { background: rgb(255 250 240 / 0.85); color: #5b4632; }
+</style>
+<style>
   /* TasteAtlas-style markers: round photo thumbnail, white outline,
      name label underneath. No popup; click scrolls to the card. */
   .lucknow-pov-marker { position: relative; width: 44px; height: 44px; cursor: pointer; background: none; border: 0; padding: 0; }
   .lucknow-pov-marker-thumb { position: absolute; inset: 0; border-radius: 9999px; overflow: hidden;
-    border: 2px solid #fff; box-shadow: 0 1px 5px rgb(0 0 0 / 0.35); background: #f3f4f6;
+    border: 2px solid #b08d57; box-shadow: 0 1px 5px rgb(43 26 18 / 0.35); background: #f4e9d6;
     display: flex; align-items: center; justify-content: center; }
   .lucknow-pov-marker-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .lucknow-pov-marker-initial { font-weight: 700; font-size: 18px; color: #6b7280; }
+  .lucknow-pov-marker-initial { font-weight: 700; font-size: 18px; color: #8a6d3b; }
   .lucknow-pov-marker-label { position: absolute; top: calc(100% + 2px); left: 50%; transform: translateX(-50%);
-    white-space: nowrap; font-size: 11px; font-weight: 600; color: #374151;
-    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; }
+    white-space: nowrap; font-size: 11px; font-weight: 600; color: #2b1a12;
+    text-shadow: 0 0 3px #fffaf0, 0 0 3px #fffaf0, 0 0 3px #fffaf0; pointer-events: none; }
   .lucknow-pov-labels-hidden .lucknow-pov-marker-label { opacity: 0; }
   .lucknow-pov-marker-check { position: absolute; top: -4px; right: -4px; width: 18px; height: 18px;
-    border-radius: 9999px; background: #16a34a; color: #fff; font-size: 12px; font-weight: 700;
+    border-radius: 9999px; background: #4c7a4c; color: #fff; font-size: 12px; font-weight: 700;
     display: flex; align-items: center; justify-content: center; border: 2px solid #fff;
     box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); }
   .lucknow-pov-marker-visited .lucknow-pov-marker-thumb img { filter: grayscale(60%); opacity: 0.75; }
-  .lucknow-pov-marker-selected .lucknow-pov-marker-thumb { border-color: #dc2626; box-shadow: 0 0 0 3px rgb(220 38 38 / 0.35), 0 1px 5px rgb(0 0 0 / 0.35); }
+  .lucknow-pov-marker-selected .lucknow-pov-marker-thumb { border-color: #2b1a12; box-shadow: 0 0 0 3px rgb(176 141 87 / 0.55), 0 1px 5px rgb(43 26 18 / 0.35); }
   .lucknow-pov-labels-hidden .lucknow-pov-marker:hover .lucknow-pov-marker-label,
   .lucknow-pov-labels-hidden .lucknow-pov-marker:focus-visible .lucknow-pov-marker-label { opacity: 1; }
 </style>
 </head>
 <body class="bg-base-200 min-h-screen">
 
-<header class="navbar bg-base-100 border-b border-base-300 sticky top-0 z-30 px-4 sm:px-6">
+<header class="navbar bg-neutral text-neutral-content border-b-2 border-secondary sticky top-0 z-30 px-4 sm:px-6">
   <div class="navbar-start flex-col items-start gap-0 w-auto">
-    <span class="text-xl font-bold leading-tight">Lucknow POV</span>
-    <span class="text-xs opacity-60 leading-tight">Lucknow places worth visiting — eating spots first</span>
+    <span class="font-display text-2xl font-semibold tracking-wide leading-tight">Lucknow POV</span>
+    <span class="text-xs tracking-wide opacity-75 leading-tight">Lucknow places worth visiting — eating spots first</span>
   </div>
   <div class="navbar-end flex-1">
-    <button id="add-open" class="btn btn-primary btn-sm sm:btn-md" type="button">+ Add place</button>
+    <button id="add-open" class="btn btn-secondary btn-sm sm:btn-md" type="button">+ Add place</button>
   </div>
 </header>
 
@@ -69,8 +113,14 @@
     </div>
   </div>
 
+  <div class="flex items-center justify-between gap-2">
+    <h2 class="font-display text-lg font-semibold">Map &amp; tour</h2>
+    <button id="map-toggle" class="btn btn-outline btn-sm" type="button" aria-expanded="true" aria-controls="map-tour-wrap">Hide map</button>
+  </div>
+
+  <div id="map-tour-wrap" class="flex flex-col gap-4">
   <section aria-label="Map of saved places">
-    <div id="map" class="w-full h-72 sm:h-96 rounded-box border border-base-300 bg-base-100 overflow-hidden"></div>
+    <div id="map" class="w-full h-72 sm:h-96 rounded-box border border-secondary/60 bg-base-100 shadow-sm overflow-hidden"></div>
     <p id="map-note" class="text-xs opacity-60 mt-1"></p>
   </section>
 
@@ -86,20 +136,21 @@
         <button id="tour-reset" class="btn btn-ghost btn-sm" type="button">Reset</button>
       </div>
       <div class="flex items-center gap-3">
-        <progress id="tour-progress" class="progress progress-success flex-1" value="0" max="1"></progress>
+        <progress id="tour-progress" class="progress progress-secondary flex-1" value="0" max="1"></progress>
         <span id="tour-progress-text" class="text-xs opacity-70 whitespace-nowrap">0 of 0 visited</span>
       </div>
       <p id="tour-message" class="text-sm opacity-70" role="status"></p>
     </div>
   </section>
+  </div>
 
-  <section id="luxury-section" aria-label="Luxury Cafes" class="flex flex-col gap-3">
-    <div class="flex items-baseline gap-2 pt-2">
-      <h2 class="text-lg font-bold tracking-wide">Luxury Cafes</h2>
-      <span class="text-xs uppercase tracking-widest opacity-50">the fancy ones</span>
+  <section id="luxury-section" aria-label="Luxury Cafes" class="flex flex-col gap-3 rounded-box bg-neutral text-neutral-content border border-secondary/60 shadow-sm p-4 sm:p-5">
+    <div class="flex items-baseline gap-2">
+      <h2 class="font-display text-2xl font-semibold tracking-wide text-secondary">Luxury Cafes</h2>
+      <span class="text-xs uppercase tracking-widest opacity-70">the fancy ones</span>
     </div>
     <div id="luxury-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    <p id="luxury-empty" class="text-sm opacity-60">No luxury cafes yet. Add the first one: use the Add place button and set the category to Luxury Cafes.</p>
+    <p id="luxury-empty" class="text-sm opacity-80">No luxury cafes yet. Add the first one: use the Add place button and set the category to Luxury Cafes.</p>
   </section>
 
   <p id="status" class="text-sm opacity-70" role="status">Loading places…</p>
@@ -112,7 +163,7 @@
 
 <dialog id="add-modal" class="modal modal-bottom sm:modal-middle">
   <div class="modal-box max-h-[92dvh] overflow-y-auto">
-    <h3 class="text-lg font-bold">Add a place</h3>
+    <h3 class="font-display text-xl font-semibold">Add a place</h3>
     <p class="text-sm opacity-70 mt-1">Paste a Google Maps link. The name and photo are fetched for you when Maps provides them.</p>
 
     <div id="form-alert" role="alert" class="alert alert-error alert-soft mt-3 hidden">
@@ -180,42 +231,73 @@
   <form method="dialog" class="modal-backdrop"><button aria-label="Close">close</button></form>
 </dialog>
 
-<dialog id="logo-modal" class="modal modal-bottom sm:modal-middle">
+<dialog id="edit-modal" class="modal modal-bottom sm:modal-middle">
   <div class="modal-box max-h-[92dvh] overflow-y-auto">
-    <h3 class="text-lg font-bold" id="logo-modal-title">Add a logo</h3>
-    <p class="text-sm opacity-70 mt-1">Upload the logo or photo for this place, or paste a direct image URL. It shows on the card and as the round map marker.</p>
+    <h3 class="font-display text-xl font-semibold" id="edit-modal-title">Edit place</h3>
+    <p class="text-sm opacity-70 mt-1">Change any info. If you change the Maps link, the photo, address and pin are re-fetched from it — but what you type here always wins.</p>
 
-    <div id="logo-alert" role="alert" class="alert alert-error alert-soft mt-3 hidden">
-      <span id="logo-alert-text"></span>
+    <div id="edit-alert" role="alert" class="alert alert-error alert-soft mt-3 hidden">
+      <span id="edit-alert-text"></span>
     </div>
 
-    <form id="logo-form" class="flex flex-col gap-3 mt-4">
+    <form id="edit-form" class="flex flex-col gap-3 mt-4">
       <fieldset class="fieldset">
-        <legend class="fieldset-legend">Logo / photo</legend>
-        <div class="flex items-center gap-3">
-          <img id="l-logo-preview" alt="Logo preview"
-               class="hidden h-14 w-14 shrink-0 rounded-full border-2 border-base-100 object-cover shadow">
-          <input id="l-logo-file" class="file-input w-full" type="file"
-                 accept="image/png,image/jpeg,image/webp,image/gif">
-        </div>
-        <p class="label">PNG, JPG, WebP or GIF. Resized for you before upload.</p>
+        <legend class="fieldset-legend">Name *</legend>
+        <input id="e-name" class="input w-full" type="text" required maxlength="200" autocomplete="off">
       </fieldset>
 
       <fieldset class="fieldset">
-        <legend class="fieldset-legend">…or paste an image URL</legend>
-        <input id="l-image-url" class="input w-full" type="url"
+        <legend class="fieldset-legend">Category *</legend>
+        <input id="e-category" class="input w-full" type="text" required
+               list="category-list" maxlength="60" autocomplete="off"
+               placeholder="Food, Luxury Cafes, Chai…">
+        <p class="label">Pick an existing one or type your own.</p>
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Your note</legend>
+        <textarea id="e-note" class="textarea w-full" rows="3" maxlength="1000"
+                  placeholder="Why this place? What to order?"></textarea>
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Address</legend>
+        <input id="e-address" class="input w-full" type="text" maxlength="500" autocomplete="off">
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Google Maps link *</legend>
+        <input id="e-maps-url" class="input w-full" type="url" required autocomplete="off"
+               placeholder="https://maps.app.goo.gl/…">
+        <p class="label">Changing this re-fetches the photo, address and map pin.</p>
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Logo / photo</legend>
+        <div class="flex items-center gap-3">
+          <img id="e-logo-preview" alt="Current logo"
+               class="hidden h-14 w-14 shrink-0 rounded-full border-2 border-base-100 object-cover shadow">
+          <input id="e-logo-file" class="file-input w-full" type="file"
+                 accept="image/png,image/jpeg,image/webp,image/gif">
+        </div>
+        <p class="label">Upload a new logo to replace the current one. PNG, JPG, WebP or GIF, resized for you.</p>
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">…or paste a new image URL</legend>
+        <input id="e-image-url" class="input w-full" type="url"
                placeholder="https://…/logo.png" autocomplete="off">
-        <p class="label">A direct image link, not a Google Maps page link.</p>
+        <p class="label">A direct image link, not a Google Maps page link. Leave empty to keep the current logo.</p>
       </fieldset>
 
       <!-- Honeypot: hidden from people, bots fill it and get dropped. -->
       <div class="absolute -left-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
-        <label>Website<input id="l-website" type="text" tabindex="-1" autocomplete="off"></label>
+        <label>Website<input id="e-website" type="text" tabindex="-1" autocomplete="off"></label>
       </div>
 
       <div class="modal-action">
-        <button class="btn btn-ghost" type="button" id="logo-cancel">Cancel</button>
-        <button class="btn btn-primary" type="submit" id="logo-submit">Save logo</button>
+        <button class="btn btn-ghost" type="button" id="edit-cancel">Cancel</button>
+        <button class="btn btn-primary" type="submit" id="edit-submit">Save changes</button>
       </div>
     </form>
   </div>

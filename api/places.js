@@ -2,13 +2,19 @@
 // POST  /api/places  -> add a place from a Google Maps link.
 //   Body: { maps_url, category?, note?, name?, image_url?,
 //           image_upload?: { data: "<base64>" }, website? }
-// PATCH /api/places  -> change one place's logo/photo.
-//   Body: { id, image_url? | image_upload?: { data }, website? }
+// PATCH /api/places  -> edit one place's info and/or logo/photo.
+//   Body: { id, name?, category?, note?, address?, maps_url?,
+//           image_url? | image_upload?: { data }, website? }
+//   Diff-only: only fields present in the body are manual edits. When
+//   maps_url changes, details are re-fetched from the new link, but a
+//   fetched value never overwrites a field edited in the same request,
+//   and an uploaded/pasted logo (places.image_source) is kept over a
+//   fetched photo. If the re-fetch fails, nothing is saved.
 //   Uploaded logos are stored as bytes in Neon (places.image_data) and
 //   served by GET /api/image?id=...; image_url points there. Uploads are
 //   magic-byte checked (png/jpeg/webp/gif only, no SVG, 2 MB cap).
-//   Adding AND logo editing are PUBLIC by Alien's choice: anyone with
-//   the link can add places and change logos. Same guards for both.
+//   Adding AND editing are PUBLIC by Alien's choice: anyone with
+//   the link can add places and edit their info/logos. Same guards.
 //   Abuse guards instead of a password:
 //     - strict Google Maps host allowlist (SSRF guard, lib/maps.js)
 //     - length caps on every field
@@ -34,7 +40,7 @@ export const PLACE_COLUMNS = [
   'latitude', 'longitude', 'created_at', 'updated_at',
 ];
 
-const LIMITS = { category: 60, note: 1000, name: 200, image_url: 2000 };
+const LIMITS = { category: 60, note: 1000, name: 200, address: 500, image_url: 2000 };
 export const RATE_LIMITS = { perHour: 10, perDay: 30 };
 
 function cleanText(value, max) {
@@ -92,6 +98,91 @@ export function parseImageInput(body) {
   const validated = validateImageUrl(manual);
   if (validated.error) return { error: validated.error };
   return { upload: null, imageUrl: validated.url };
+}
+
+const EDIT_TEXT_FIELDS = ['name', 'category', 'note', 'address'];
+
+/**
+ * Validate a PATCH body into diff-only manual edits.
+ * Returns { edits, image } or { error }. Only fields actually present
+ * in the body count as manual edits; that is what lets a Maps re-fetch
+ * fill in the rest without overwriting what the person just typed.
+ * name/category must stay non-empty; note/address may be cleared.
+ */
+export function parseEditInput(body) {
+  const edits = {};
+  for (const field of EDIT_TEXT_FIELDS) {
+    if (!Object.hasOwn(body, field)) continue;
+    if (typeof body[field] !== 'string') return { error: `${field} must be text` };
+    const text = body[field].trim();
+    if (text.length > LIMITS[field]) {
+      return { error: `${field} is too long (max ${LIMITS[field]} characters)` };
+    }
+    if ((field === 'name' || field === 'category') && !text) {
+      return { error: `${field} cannot be empty` };
+    }
+    edits[field] = text || null;
+  }
+  if (Object.hasOwn(body, 'maps_url')) {
+    const mapsUrl = validateMapsUrl(body.maps_url);
+    if (!mapsUrl) {
+      return { error: 'paste a Google Maps link (maps.app.goo.gl or google.com/maps)' };
+    }
+    edits.maps_url = mapsUrl.toString();
+  }
+  const image = parseImageInput(body);
+  if (image.error) return { error: image.error };
+  if (!Object.keys(edits).length && !image.upload && !image.imageUrl) {
+    return { error: 'nothing to change — edit a field or choose a logo first' };
+  }
+  return { edits, image };
+}
+
+/**
+ * Merge an existing row + manual edits + (optional) re-fetched Maps
+ * details into the full row to save. Precedence, highest first:
+ *   manual edit in this request
+ *   > existing uploaded/pasted logo (image_source upload|url)
+ *   > fetched name/address/photo/coords (only when maps_url changed)
+ *   > existing values
+ * category/note are never fetched, so they only ever change manually.
+ */
+export function mergeEdit(existing, edits, image, meta = null) {
+  const merged = {
+    name: edits.name ?? meta?.name ?? existing.name,
+    category: edits.category ?? existing.category,
+    note: Object.hasOwn(edits, 'note') ? edits.note : existing.note,
+    address: Object.hasOwn(edits, 'address')
+      ? edits.address
+      : meta?.address ?? existing.address,
+    maps_url: edits.maps_url ?? existing.maps_url,
+    latitude: meta?.latitude ?? existing.latitude,
+    longitude: meta?.longitude ?? existing.longitude,
+    image_url: existing.image_url,
+    image_content_type: existing.image_content_type ?? null,
+    image_source: existing.image_source ?? null,
+    replace_image_data: false,
+    image_data_param: null,
+  };
+  if (image.upload) {
+    merged.image_url = `/api/image?id=${existing.id}&v=${Date.now()}`;
+    merged.image_content_type = image.upload.contentType;
+    merged.image_source = 'upload';
+    merged.replace_image_data = true;
+    merged.image_data_param = byteaParam(image.upload.bytes);
+  } else if (image.imageUrl) {
+    merged.image_url = image.imageUrl;
+    merged.image_content_type = null;
+    merged.image_source = 'url';
+    merged.replace_image_data = true; // clear any stored upload bytes
+  } else if (meta?.image_url &&
+      existing.image_source !== 'upload' && existing.image_source !== 'url') {
+    merged.image_url = meta.image_url;
+    merged.image_content_type = null;
+    merged.image_source = 'fetched';
+    merged.replace_image_data = true;
+  }
+  return merged;
 }
 
 export function createHandler({
@@ -157,35 +248,72 @@ export function createHandler({
       query('INSERT INTO lucknow_pov.rate_limits (ip_hash) VALUES ($1)', [ip_hash])
         .catch((error) => console.error('rate limit record failed:', error));
 
-    // --- PATCH: change one place's logo/photo ---------------------------
+    // --- PATCH: edit one place's info and/or logo ----------------------
     if (request.method === 'PATCH') {
       if (!UUID_RE.test(body.id || '')) {
         return response.status(400).json({ error: 'invalid place id' });
       }
-      const image = parseImageInput(body);
-      if (image.error) return response.status(400).json({ error: image.error });
-      if (!image.upload && !image.imageUrl) {
-        return response.status(400).json({ error: 'upload a logo or paste an image URL' });
-      }
+      const parsed = parseEditInput(body);
+      if (parsed.error) return response.status(400).json({ error: parsed.error });
+      const { edits, image } = parsed;
       const limited = await checkRateLimit();
       if (limited) return limited;
       try {
-        const imageUrl = image.upload
-          ? `/api/image?id=${body.id}&v=${Date.now()}`
-          : image.imageUrl;
+        const [existing] = await query(
+          `SELECT ${PLACE_COLUMNS.join(', ')}, image_content_type, image_source
+             FROM lucknow_pov.places WHERE id = $1`,
+          [body.id],
+        );
+        if (!existing) {
+          return response.status(404).json({ error: 'place not found' });
+        }
+
+        let meta = null;
+        if (edits.maps_url && edits.maps_url !== existing.maps_url) {
+          const clash = await query(
+            'SELECT id FROM lucknow_pov.places WHERE maps_url = $1 AND id <> $2',
+            [edits.maps_url, body.id],
+          );
+          if (clash.length) {
+            return response.status(409).json({
+              error: 'another place already uses that Maps link — nothing was changed',
+            });
+          }
+          try {
+            meta = await fetchMeta(edits.maps_url);
+          } catch (error) {
+            console.error('Maps re-fetch on edit failed:', error.message);
+            return response.status(502).json({
+              error: 'could not fetch details from the new Maps link, so nothing was changed. ' +
+                'Check the link, or edit the other fields without changing it.',
+            });
+          }
+          if (meta.latitude === null && meta.name) {
+            try {
+              const coords = await geocode(meta.name, meta.address);
+              if (coords) meta = { ...meta, ...coords };
+            } catch (error) {
+              console.error('geocode on edit failed, keeping old pin:', error.message);
+            }
+          }
+        }
+
+        const merged = mergeEdit(existing, edits, image, meta);
         const updated = await query(
           `UPDATE lucknow_pov.places
-              SET image_url = $2,
-                  image_data = $3::bytea,
-                  image_content_type = $4,
+              SET name = $1, maps_url = $2, image_url = $3, category = $4,
+                  note = $5, address = $6, latitude = $7, longitude = $8,
+                  image_content_type = $9, image_source = $10,
+                  image_data = CASE WHEN $11::boolean THEN $12::bytea
+                                    ELSE image_data END,
                   updated_at = now()
-            WHERE id = $1
+            WHERE id = $13
             RETURNING ${PLACE_COLUMNS.join(', ')}`,
           [
-            body.id,
-            imageUrl,
-            image.upload ? byteaParam(image.upload.bytes) : null,
-            image.upload ? image.upload.contentType : null,
+            merged.name, merged.maps_url, merged.image_url, merged.category,
+            merged.note, merged.address, merged.latitude, merged.longitude,
+            merged.image_content_type, merged.image_source,
+            merged.replace_image_data, merged.image_data_param, body.id,
           ],
         );
         if (!updated.length) {
@@ -194,8 +322,13 @@ export function createHandler({
         await recordRateLimit();
         return response.status(200).json({ place: updated[0] });
       } catch (error) {
+        if (/duplicate key|unique/i.test(String(error?.message || error))) {
+          return response.status(409).json({
+            error: 'another place already uses that Maps link — nothing was changed',
+          });
+        }
         console.error('PATCH /api/places failed:', error);
-        return response.status(502).json({ error: 'could not save the logo' });
+        return response.status(502).json({ error: 'could not save the changes' });
       }
     }
 
@@ -252,8 +385,8 @@ export function createHandler({
       const inserted = await query(
         `INSERT INTO lucknow_pov.places
            (id, name, maps_url, image_url, image_data, image_content_type,
-            category, note, address, latitude, longitude)
-         VALUES ($1, $2, $3, $4, $5::bytea, $6, $7, $8, $9, $10, $11)
+            category, note, address, latitude, longitude, image_source)
+         VALUES ($1, $2, $3, $4, $5::bytea, $6, $7, $8, $9, $10, $11, $12)
          ON CONFLICT (maps_url) DO NOTHING
          RETURNING ${PLACE_COLUMNS.join(', ')}`,
         [
@@ -261,6 +394,8 @@ export function createHandler({
           image.upload ? byteaParam(image.upload.bytes) : null,
           image.upload ? image.upload.contentType : null,
           category, note, meta.address, meta.latitude, meta.longitude,
+          image.upload ? 'upload' : image.imageUrl ? 'url'
+            : meta.image_url ? 'fetched' : null,
         ],
       );
       if (!inserted.length) {

@@ -145,9 +145,22 @@ function fakeDb() {
         latitude: params[9], longitude: params[10],
       }];
     }
-    if (sql.includes('UPDATE lucknow_pov.places')) {
+    if (sql.trimStart().startsWith('SELECT') && sql.includes('image_source')) {
       return params[0] === 'f8ef8309-27d5-4edc-a348-48cda8a17df3'
-        ? [{ id: params[0], name: 'McDonald', image_url: params[1], category: 'Food' }]
+        ? [{
+            id: params[0], name: 'McDonald', category: 'Food', note: 'Buddy Meal',
+            address: null, maps_url: 'https://maps.app.goo.gl/5TqdnDmHRuTc4jW18',
+            image_url: 'https://lh3.googleusercontent.com/old.jpg',
+            image_content_type: null, image_source: 'fetched',
+            latitude: 26.864905, longitude: 81.0120435,
+          }]
+        : [];
+    }
+    if (sql.includes('UPDATE lucknow_pov.places')) {
+      // params: name, maps_url, image_url, category, note, address, lat,
+      // lng, content_type, source, replace_bytes, bytea, id
+      return params[12] === 'f8ef8309-27d5-4edc-a348-48cda8a17df3'
+        ? [{ id: params[12], name: params[0], image_url: params[2], category: params[3] }]
         : [];
     }
     return [];
@@ -209,8 +222,9 @@ test('PATCH changes a logo by upload or URL, with guards', async () => {
   assert.equal(byUpload.statusCode, 200);
   assert.match(byUpload.body.place.image_url, /^\/api\/image\?id=/);
   const update = calls.find((c) => c.sql.includes('UPDATE lucknow_pov.places'));
-  assert.ok(update.params[2].startsWith('\\x89504e47'));
-  assert.equal(update.params[3], 'image/png');
+  assert.ok(update.params[11].startsWith('\\x89504e47'));
+  assert.equal(update.params[8], 'image/png');
+  assert.equal(update.params[9], 'upload');
 
   const byUrl = mockResponse();
   await handler(patch({ id, image_url: 'https://example.com/logo.png' }), byUrl);

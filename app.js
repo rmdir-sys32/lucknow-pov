@@ -92,6 +92,31 @@ export function sortPlaces(places, sort = 'newest', origin = LUCKNOW) {
   return list;
 }
 
+/**
+ * Diff-only edit payload: only fields the person actually changed are
+ * sent, so the server knows what is a manual edit (which must win over
+ * anything re-fetched from a changed Maps link) and what may be filled
+ * in by the re-fetch. Returns null when nothing changed.
+ */
+export function buildEditPayload(place, values, upload = null) {
+  const payload = { id: place.id };
+  for (const field of ['name', 'category', 'note', 'address', 'maps_url']) {
+    const next = String(values[field] ?? '').trim();
+    const current = String(place[field] ?? '').trim();
+    if (next !== current) payload[field] = next;
+  }
+  const imageUrl = String(values.image_url ?? '').trim();
+  if (imageUrl && imageUrl !== place.image_url) payload.image_url = imageUrl;
+  if (upload) payload.image_upload = upload;
+  if (values.website) payload.website = values.website;
+  return Object.keys(payload).length > 1 ? payload : null;
+}
+
+/** Map visibility preference: shown unless explicitly hidden ('0'). */
+export function mapVisibleFromStorage(value) {
+  return value !== '0';
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -113,15 +138,15 @@ function cardHtml(place, { visited = false, selected = false } = {}) {
     ? `<button class="btn btn-ghost btn-sm" type="button" data-show-on-map="${escapeHtml(place.id)}">Show on map</button>`
     : '';
   return `
-  <article class="card card-border bg-base-100 overflow-hidden${selected ? ' ring-2 ring-error' : ''}" data-place-id="${escapeHtml(place.id)}">
+  <article class="card card-border bg-base-100 text-base-content shadow-sm overflow-hidden${selected ? ' ring-2 ring-secondary' : ''}" data-place-id="${escapeHtml(place.id)}">
     <figure class="relative aspect-video bg-base-200 flex flex-col items-center justify-center gap-1">
       ${PIN_SVG}<span class="text-xs opacity-50">No photo yet</span>${image}
     </figure>
     <div class="card-body p-4 gap-2">
       <div class="flex items-start justify-between gap-2">
-        <h2 class="card-title text-base leading-snug">${escapeHtml(place.name)}</h2>
+        <h2 class="card-title font-display text-lg font-semibold leading-snug">${escapeHtml(place.name)}</h2>
         <span class="flex shrink-0 flex-col items-end gap-1">
-          <span class="badge badge-soft">${escapeHtml(place.category || 'Food')}</span>
+          <span class="badge badge-secondary font-medium">${escapeHtml(place.category || 'Food')}</span>
           ${visited ? '<span class="badge badge-success badge-sm">Visited</span>' : ''}
         </span>
       </div>
@@ -130,7 +155,7 @@ function cardHtml(place, { visited = false, selected = false } = {}) {
         <a class="btn btn-neutral btn-sm" href="${escapeHtml(place.maps_url)}"
            target="_blank" rel="noopener noreferrer">Open in Maps</a>
         ${showOnMap}
-        <button class="btn btn-ghost btn-sm" type="button" data-edit-logo="${escapeHtml(place.id)}">${place.image_url ? 'Change logo' : 'Add logo'}</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-edit-place="${escapeHtml(place.id)}">Edit</button>
       </div>
     </div>
   </article>`;
@@ -165,7 +190,7 @@ function markerElement(place, onClick, { visited = false, selected = false } = {
 }
 
 /**
- * Logo file picker shared by the add form and the edit-logo modal.
+ * Logo file picker shared by the add form and the edit modal.
  * Validates type, resizes to max 512px on a canvas (GIFs pass through
  * untouched so they stay animated), shows a round preview, and exposes
  * the processed file as base64 for the JSON API. The server re-checks
@@ -255,22 +280,24 @@ function init() {
     tourRandom: document.getElementById('tour-random'),
     tourLocate: document.getElementById('tour-locate'),
     tourReset: document.getElementById('tour-reset'),
-    logoModal: document.getElementById('logo-modal'),
-    logoForm: document.getElementById('logo-form'),
-    logoAlert: document.getElementById('logo-alert'),
-    logoAlertText: document.getElementById('logo-alert-text'),
-    logoSubmit: document.getElementById('logo-submit'),
-    logoTitle: document.getElementById('logo-modal-title'),
+    editModal: document.getElementById('edit-modal'),
+    editForm: document.getElementById('edit-form'),
+    editAlert: document.getElementById('edit-alert'),
+    editAlertText: document.getElementById('edit-alert-text'),
+    editSubmit: document.getElementById('edit-submit'),
+    editTitle: document.getElementById('edit-modal-title'),
+    mapToggle: document.getElementById('map-toggle'),
+    mapTourWrap: document.getElementById('map-tour-wrap'),
   };
   const addLogoPicker = createLogoPicker(
     document.getElementById('f-logo-file'),
     document.getElementById('f-logo-preview'),
   );
   const editLogoPicker = createLogoPicker(
-    document.getElementById('l-logo-file'),
-    document.getElementById('l-logo-preview'),
+    document.getElementById('e-logo-file'),
+    document.getElementById('e-logo-preview'),
   );
-  let logoPlaceId = null;
+  let editingPlace = null; // snapshot the Edit modal was opened with
 
   let places = [];
   let activeCategory = 'All';
@@ -282,6 +309,10 @@ function init() {
     visited = new Set(JSON.parse(localStorage.getItem('lucknow-pov-visited') || '[]'));
   } catch { visited = new Set(); }
   let selectedId = null;
+  let mapVisible = true;
+  try {
+    mapVisible = mapVisibleFromStorage(localStorage.getItem('lucknow-pov-map-visible'));
+  } catch { mapVisible = true; }
   let userLocation = null; // { lat, lng } after Locate me grants permission
   let userMarker = null;
 
@@ -294,6 +325,27 @@ function init() {
     selected: place.id === selectedId,
   });
   const markers = new Map(); // place id -> { marker, place }
+
+  // Map show/hide toggle: hides the map window + tour bar together so
+  // cards move up with no gap; choice persists in localStorage.
+  function applyMapVisibility() {
+    els.mapTourWrap.classList.toggle('hidden', !mapVisible);
+    els.mapToggle.textContent = mapVisible ? 'Hide map' : 'Show map';
+    els.mapToggle.setAttribute('aria-expanded', String(mapVisible));
+  }
+  function setMapVisible(visible, { fit = false } = {}) {
+    mapVisible = visible;
+    try { localStorage.setItem('lucknow-pov-map-visible', visible ? '1' : '0'); } catch {}
+    applyMapVisibility();
+    if (visible && map) {
+      // The container had no size while hidden; resize so tiles and
+      // markers render correctly instead of a grey/broken map.
+      requestAnimationFrame(() => {
+        map.resize();
+        syncMarkers(visiblePlaces(), { fit });
+      });
+    }
+  }
 
   // --- map (cards must keep working if the library/tiles fail) --------
   function initMap() {
@@ -353,12 +405,14 @@ function init() {
     );
     if (!card) return;
     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    card.style.boxShadow = '0 0 0 3px #dc2626';
+    card.style.boxShadow = '0 0 0 3px #b08d57';
     setTimeout(() => { card.style.boxShadow = ''; }, 1600);
   }
 
   function showOnMap(place) {
-    if (!map || !hasCoords(place)) return;
+    if (!hasCoords(place)) return;
+    if (!mapVisible) setMapVisible(true);
+    if (!map) return;
     els.map.scrollIntoView({ behavior: 'smooth', block: 'center' });
     map.flyTo({ center: [Number(place.longitude), Number(place.latitude)], zoom: Math.max(map.getZoom(), 14) });
 
@@ -423,9 +477,9 @@ function init() {
         <div class="card card-border bg-base-100 sm:col-span-2 lg:col-span-3">
           <div class="card-body items-center text-center gap-2 py-10">
             ${PIN_SVG}
-            <h2 class="card-title">No places yet</h2>
+            <h2 class="card-title font-display">No places yet</h2>
             <p class="text-sm opacity-70 max-w-sm">Add the first spot: paste its Google Maps link, pick a category, write why it is worth visiting.</p>
-            <button class="btn btn-primary btn-sm mt-2" type="button" data-open-add>Add the first place</button>
+            <button class="btn btn-secondary btn-sm mt-2" type="button" data-open-add>Add the first place</button>
           </div>
         </div>`;
     } else if (!visible.length) {
@@ -441,6 +495,7 @@ function init() {
 
   // --- tour mode ----------------------------------------------------------
   function selectPlace(place, message) {
+    if (!mapVisible) setMapVisible(true); // tour actions auto-show the map
     selectedId = place.id;
     if (message) els.tourMessage.textContent = message;
     render();
@@ -501,15 +556,25 @@ function init() {
     if (!card) return;
     const place = places.find((p) => p.id === card.dataset.placeId);
     if (!place) return;
-    if (event.target.closest('[data-edit-logo]')) {
-      logoPlaceId = place.id;
-      els.logoTitle.textContent = place.image_url
-        ? `Change logo — ${place.name}`
-        : `Add a logo — ${place.name}`;
-      els.logoAlert.classList.add('hidden');
-      els.logoForm.reset();
+    if (event.target.closest('[data-edit-place]')) {
+      editingPlace = place;
+      els.editTitle.textContent = `Edit — ${place.name}`;
+      els.editAlert.classList.add('hidden');
+      els.editForm.reset();
       editLogoPicker.reset();
-      return els.logoModal.showModal();
+      const set = (id, value) => { document.getElementById(id).value = value || ''; };
+      set('e-name', place.name);
+      set('e-category', place.category || 'Food');
+      set('e-note', place.note);
+      set('e-address', place.address);
+      set('e-maps-url', place.maps_url);
+      set('e-image-url', '');
+      const preview = document.getElementById('e-logo-preview');
+      if (place.image_url) {
+        preview.src = place.image_url;
+        preview.classList.remove('hidden');
+      }
+      return els.editModal.showModal();
     }
     if (event.target.closest('[data-show-on-map]')) showOnMap(place);
   };
@@ -517,6 +582,7 @@ function init() {
   els.luxuryCards.addEventListener('click', onCardClick);
 
   els.tourStart.addEventListener('click', () => {
+    if (!mapVisible) setMapVisible(true);
     selectedId = null;
     els.tourMessage.textContent = userLocation
       ? 'Tour started from your location. Follow the nearest stops.'
@@ -548,6 +614,7 @@ function init() {
     render();
   });
   els.tourLocate.addEventListener('click', () => {
+    if (!mapVisible) setMapVisible(true);
     if (!navigator.geolocation) {
       els.tourMessage.textContent = 'Location is not available in this browser.';
       return;
@@ -616,48 +683,59 @@ function init() {
     }
   });
 
-  document.getElementById('logo-cancel').addEventListener('click', () => els.logoModal.close());
-  els.logoForm.addEventListener('submit', async (event) => {
+  document.getElementById('edit-cancel').addEventListener('click', () => els.editModal.close());
+  els.editForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    els.logoAlert.classList.add('hidden');
+    els.editAlert.classList.add('hidden');
+    if (!editingPlace) return;
     const value = (id) => document.getElementById(id).value.trim();
-    const upload = editLogoPicker.getUpload();
-    if (!upload && !value('l-image-url')) {
-      els.logoAlertText.textContent = 'Upload a logo or paste an image URL first.';
-      els.logoAlert.classList.remove('hidden');
+    // Diff-only: unchanged fields are not sent, so a Maps-link re-fetch
+    // can refresh them while typed edits always win.
+    const payload = buildEditPayload(editingPlace, {
+      name: value('e-name'),
+      category: value('e-category'),
+      note: value('e-note'),
+      address: value('e-address'),
+      maps_url: value('e-maps-url'),
+      image_url: value('e-image-url'),
+      website: value('e-website'),
+    }, editLogoPicker.getUpload());
+    if (!payload) {
+      els.editAlertText.textContent = 'No changes yet — edit a field or choose a new logo first.';
+      els.editAlert.classList.remove('hidden');
       return;
     }
-    els.logoSubmit.disabled = true;
-    els.logoSubmit.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Saving…';
+    els.editSubmit.disabled = true;
+    els.editSubmit.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Saving…';
     try {
       const response = await fetch('/api/places', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: logoPlaceId,
-          image_url: value('l-image-url'),
-          image_upload: upload || undefined,
-          website: value('l-website'),
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || `could not save logo (HTTP ${response.status})`);
+      if (!response.ok) throw new Error(data.error || `could not save changes (HTTP ${response.status})`);
       if (data.place) {
         places = places.map((p) => (p.id === data.place.id ? data.place : p));
       }
-      els.logoForm.reset();
+      els.editForm.reset();
       editLogoPicker.reset();
-      els.logoModal.close();
-      render();
+      editingPlace = null;
+      els.editModal.close();
+      // Re-render everything (cards, chips, luxury, markers, tour) and
+      // refit the map in case the pin moved.
+      render({ fitMap: true });
     } catch (error) {
-      els.logoAlertText.textContent = error.message;
-      els.logoAlert.classList.remove('hidden');
+      els.editAlertText.textContent = error.message;
+      els.editAlert.classList.remove('hidden');
     } finally {
-      els.logoSubmit.disabled = false;
-      els.logoSubmit.textContent = 'Save logo';
+      els.editSubmit.disabled = false;
+      els.editSubmit.textContent = 'Save changes';
     }
   });
 
+  els.mapToggle.addEventListener('click', () => setMapVisible(!mapVisible, { fit: true }));
+  applyMapVisibility();
   initMap();
   loadPlaces();
 }
