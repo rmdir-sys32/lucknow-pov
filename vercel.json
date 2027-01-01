@@ -19,6 +19,18 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/assets/music/casa-bossa-nova.mp3",
+      "destination": "/api/music-casa-bossa-nova"
+    },
+    {
+      "source": "/assets/music/backbay-lounge.mp3",
+      "destination": "/api/music-backbay-lounge"
+    },
+    {
+      "source": "/assets/music/bossa-antigua.mp3",
+      "destination": "/api/music-bossa-antigua"
+    },
+    {
       "source": "/assets/:name",
       "destination": "/api/assets?name=:name"
     }

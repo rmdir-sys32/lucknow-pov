@@ -63,7 +63,7 @@
      name label underneath. No popup; click scrolls to the card. */
   .lucknow-pov-marker { position: relative; width: 44px; height: 44px; cursor: pointer; background: none; border: 0; padding: 0; }
   .lucknow-pov-marker-thumb { position: absolute; inset: 0; border-radius: 9999px; overflow: hidden;
-    border: 2px solid #b08d57; box-shadow: 0 1px 5px rgb(43 26 18 / 0.35); background: #f4e9d6;
+    border: 2px solid #b08d57; box-shadow: inset 0 0 0 3px #fffaf0, inset 0 0 0 5px #c96f4a; box-shadow: 0 1px 5px rgb(43 26 18 / 0.35); background: #f4e9d6;
     display: flex; align-items: center; justify-content: center; }
   .lucknow-pov-marker-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .lucknow-pov-marker-initial { font-weight: 700; font-size: 18px; color: #8a6d3b; }
@@ -96,7 +96,7 @@
   /* Jharokha arch card images, like Marilyn's arched niches. */
   .place-card { border: 1px solid #d8c096; border-radius: 1.25rem; background: #fffaf0;
     box-shadow: 0 2px 10px rgb(59 36 22 / .08); }
-  .place-card-figure { margin: .7rem .7rem 0; border: 2px solid #b08d57;
+  .place-card-figure { margin: .7rem .7rem 0; border: 2px solid #b08d57; box-shadow: inset 0 0 0 3px #fffaf0, inset 0 0 0 5px #c96f4a;
     border-radius: 10rem 10rem 1rem 1rem; box-shadow: inset 0 0 0 3px #fffaf0; }
   .category-badge::before { content: "◆"; font-size: .5rem; margin-right: .3rem; color: #7a2e22; }
   #category-chips .btn { border-radius: 9999px; }
@@ -124,7 +124,7 @@
   .marigold-garland i:nth-child(even) { background: #a63d2f; box-shadow: inset 0 0 0 2px #d98a2b; animation-delay: -2s; }
   @keyframes garland-sway { from { transform: translateY(0); } to { transform: translateY(3px); } }
   .cafe-sign { position: relative; display: inline-block; background: #fffaf0; color: #3b2416;
-    border: 2px solid #b08d57; border-radius: 9999px 9999px 14px 14px;
+    border: 2px solid #b08d57; box-shadow: inset 0 0 0 3px #fffaf0, inset 0 0 0 5px #c96f4a; border-radius: 9999px 9999px 14px 14px;
     padding: .35rem 1.05rem .3rem; box-shadow: 0 0 0 4px rgb(176 141 87 / .25), 0 4px 14px rgb(0 0 0 / .35);
     text-align: center; }
   .cafe-sign .sign-name { font-family: "Fraunces", Georgia, serif; font-weight: 700;
@@ -183,6 +183,12 @@
   @keyframes eq-bounce { from { height: 4px; } to { height: 14px; } }
   .player-progress { height: 3px; border-radius: 9999px; background: rgb(247 234 210 / .25); overflow: hidden; }
   .player-progress i { display: block; height: 100%; width: 0; background: #e9b44c; }
+
+  /* Mediterranean patterned-tile strip (terracotta/brass diamonds) */
+  .tile-strip { height: 14px; border-top: 2px solid #b08d57;
+    background-color: #f3e3cf;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cpath d='M14 1 L27 7 L14 13 L1 7 Z' fill='none' stroke='%23c96f4a' stroke-width='1.4'/%3E%3Ccircle cx='14' cy='7' r='1.8' fill='%23b08d57'/%3E%3C/svg%3E");
+    background-repeat: repeat-x; background-position: center; }
 
   /* --- Moving cafe life: anime image layers over the hero --- */
   .cafe-scene { height: clamp(290px, 42vw, 430px); }
@@ -266,9 +272,7 @@
        sizes="100vw" alt="" fetchpriority="high">
   <img class="layer scene-lamp" style="left:7%" src="/assets/lamp.webp" alt="">
   <img class="layer scene-lamp" style="right:9%;animation-delay:-2.7s" src="/assets/lamp.webp" alt="">
-  <img class="layer scene-garland" src="/assets/garland.webp" alt="">
   <img class="layer scene-string" src="/assets/string-lights.webp" alt="">
-  <img class="layer scene-fan" src="/assets/fan.webp" alt="">
   <!-- Characters parked for now (Alien): waiter/barista/couple/reader/
        photographer assets stay in assets/ + api/assets.js,
        just not rendered. Re-add their <img class="layer scene-...">
@@ -291,6 +295,7 @@
     </div>
     <button id="add-open" class="btn btn-secondary btn-sm sm:btn-md shrink-0 mt-2 shadow-lg" type="button">+ Add place</button>
   </div>
+  <div class="tile-strip" aria-hidden="true"></div>
 </header>
 
 <main class="mx-auto max-w-6xl px-4 sm:px-6 py-5 pb-28 flex flex-col gap-4">
@@ -365,6 +370,7 @@
 <!-- Minimalist cafe music player: generated WebAudio loop, tap to play
      (browsers block autoplay with sound). -->
 <div id="cafe-player" class="cafe-player" role="region" aria-label="Cafe music player">
+  <button id="player-prev" class="btn btn-ghost btn-xs btn-circle" aria-label="Previous track">⏮</button>
   <button id="player-toggle" class="btn btn-secondary btn-circle btn-sm" type="button"
           aria-label="Play cafe music" aria-pressed="false">
     <svg id="player-icon-play" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
@@ -372,10 +378,11 @@
   </button>
   <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
   <span class="flex flex-col leading-tight min-w-0">
-    <span class="text-xs font-semibold whitespace-nowrap">Play cafe music</span>
-    <span id="player-status" class="text-[11px] opacity-70 whitespace-nowrap">generated loop · tap play</span>
+    <span id="player-label" class="text-xs font-semibold whitespace-nowrap max-w-[9.5rem] truncate">Play cafe music</span>
+    <span id="player-status" class="text-[11px] opacity-70 whitespace-nowrap">cafe playlist · tap play</span>
     <span class="player-progress mt-1 w-24 sm:w-32"><i id="player-progress-bar"></i></span>
   </span>
+  <button id="player-next" class="btn btn-ghost btn-xs btn-circle" aria-label="Next track">⏭</button>
   <label class="flex items-center gap-1 text-[11px] opacity-80">
     <span class="sr-only">Music volume</span>
     <input id="player-volume" class="range range-secondary range-xs w-16 sm:w-20" type="range"

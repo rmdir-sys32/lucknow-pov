@@ -8,6 +8,14 @@ import { extname, join, normalize } from 'node:path';
 import handler from '../api/places.js';
 import imageHandler from '../api/image.js';
 import assetsHandler from '../api/assets.js';
+import musicCasa from '../api/music-casa-bossa-nova.js';
+import musicBackbay from '../api/music-backbay-lounge.js';
+import musicBossa from '../api/music-bossa-antigua.js';
+const MUSIC_ROUTES = {
+  '/assets/music/casa-bossa-nova.mp3': musicCasa,
+  '/assets/music/backbay-lounge.mp3': musicBackbay,
+  '/assets/music/bossa-antigua.mp3': musicBossa,
+};
 
 if (!process.env.MICRO_PROJECTS_DATABASE_URL && existsSync('.env.local')) {
   for (const line of readFileSync('.env.local', 'utf8').split('\n')) {
@@ -35,6 +43,7 @@ createServer(async (req, res) => {
       return res;
     };
     res.send = (payload) => { res.end(payload); return res; };
+    if (MUSIC_ROUTES[url.pathname]) return MUSIC_ROUTES[url.pathname](req, res);
     if (url.pathname.startsWith('/assets/')) {
       req.url = `/api/assets?name=${encodeURIComponent(url.pathname.slice('/assets/'.length))}`;
       return assetsHandler(req, res);

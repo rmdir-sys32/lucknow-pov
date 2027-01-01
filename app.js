@@ -119,35 +119,17 @@ export function mapVisibleFromStorage(value) {
 
 
 /**
- * Generated cafe music loop (no audio file, nothing copyrighted or
- * hotlinked): warm jazz chords, a tanpura-like drone and a soft
- * raga-flavoured pentatonic melody, all synthesized with WebAudio.
- * Browsers block autoplay with sound, so it starts on the play tap.
+ * Cafe playlist: real royalty-free tracks by Kevin MacLeod
+ * (incompetech.com), CC BY 4.0 — credits in the footer and README.
+ * Files live in assets/music/ and are served at /assets/music/<name>
+ * via api/music.js (base64 route, same as the header images).
+ * Browsers block autoplay with sound, so playback starts on tap.
  */
-export const CAFE_LOOP = {
-  bpm: 72,
-  stepsPerBar: 8, // eighth notes
-  // Fmaj7 -> Em7 -> Dm7 -> Cmaj7, as MIDI notes (root position, warm).
-  chords: [
-    [53, 57, 60, 64],
-    [52, 55, 59, 62],
-    [50, 53, 57, 60],
-    [48, 52, 55, 59],
-  ],
-  // One melody note (MIDI) or null per eighth-note step, 4 bars.
-  // Yaman-ish colour: F# passing tone over the C-major family.
-  melody: [
-    69, null, 72, 71, 69, null, 65, 64,
-    67, null, 71, 69, 67, null, 64, 62,
-    65, null, 69, 72, 74, null, 72, 69,
-    71, null, 69, 67, 64, null, 60, null,
-  ],
-  drone: [48, 55, 60, 55], // tanpura-style Sa Pa Sa Pa (C G C G)
-};
-
-export function midiToFreq(midi) {
-  return 440 * 2 ** ((midi - 69) / 12);
-}
+export const CAFE_TRACKS = [
+  { title: 'Casa Bossa Nova', artist: 'Kevin MacLeod', file: 'casa-bossa-nova.mp3' },
+  { title: 'Backbay Lounge', artist: 'Kevin MacLeod', file: 'backbay-lounge.mp3' },
+  { title: 'Bossa Antigua', artist: 'Kevin MacLeod', file: 'bossa-antigua.mp3' },
+];
 
 export function clampVolume(value) {
   const n = Number(value);
@@ -155,124 +137,69 @@ export function clampVolume(value) {
   return Math.min(1, Math.max(0, n));
 }
 
-/** Which chord/melody/drone notes sound at a given loop step. */
-export function cafeStepNotes(step) {
-  const total = CAFE_LOOP.chords.length * CAFE_LOOP.stepsPerBar;
-  const at = ((step % total) + total) % total;
-  const bar = Math.floor(at / CAFE_LOOP.stepsPerBar);
-  const inBar = at % CAFE_LOOP.stepsPerBar;
-  return {
-    step: at,
-    totalSteps: total,
-    chord: inBar === 0 ? CAFE_LOOP.chords[bar] : null,
-    bass: inBar === 0 ? CAFE_LOOP.chords[bar][0] - 12 : null,
-    melody: CAFE_LOOP.melody[at] ?? null,
-    drone: inBar % 2 === 0 ? CAFE_LOOP.drone[(inBar / 2) % CAFE_LOOP.drone.length] : null,
-    progress: at / total,
-  };
+/** Playlist index after moving `delta` tracks, wrapping around. */
+export function nextTrackIndex(current, delta, total = CAFE_TRACKS.length) {
+  if (!total) return 0;
+  return (((current + delta) % total) + total) % total;
 }
 
 function initCafePlayer() {
   const player = document.getElementById('cafe-player');
   if (!player) return;
   const toggle = document.getElementById('player-toggle');
+  const prev = document.getElementById('player-prev');
+  const next = document.getElementById('player-next');
   const iconPlay = document.getElementById('player-icon-play');
   const iconPause = document.getElementById('player-icon-pause');
+  const label = document.getElementById('player-label');
   const status = document.getElementById('player-status');
   const volume = document.getElementById('player-volume');
   const progressBar = document.getElementById('player-progress-bar');
 
-  let ctx = null;
-  let master = null;
-  let timer = null;
-  let step = 0;
-  let nextTime = 0;
-  let playing = false;
-  const stepSeconds = 60 / CAFE_LOOP.bpm / 2; // eighth notes
+  const audio = new Audio();
+  audio.preload = 'none'; // nothing downloads until the first tap
+  audio.volume = clampVolume(volume.value / 100) * 0.8;
+  let index = 0;
+  let started = false;
 
-  function voice(freq, time, { type = 'triangle', gain = 0.12, decay = 1.6 } = {}) {
-    const osc = ctx.createOscillator();
-    const amp = ctx.createGain();
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 1800;
-    osc.type = type;
-    osc.frequency.value = freq;
-    amp.gain.setValueAtTime(0, time);
-    amp.gain.linearRampToValueAtTime(gain, time + 0.02);
-    amp.gain.exponentialRampToValueAtTime(0.0001, time + decay);
-    osc.connect(filter).connect(amp).connect(master);
-    osc.start(time);
-    osc.stop(time + decay + 0.05);
+  function load(i, { autoplay = false } = {}) {
+    index = nextTrackIndex(i, 0);
+    const track = CAFE_TRACKS[index];
+    audio.src = `/assets/music/${track.file}`;
+    label.textContent = track.title;
+    status.textContent = `${track.artist} · CC BY 4.0`;
+    progressBar.style.width = '0%';
+    if (autoplay) audio.play().catch(() => {});
   }
 
-  function scheduleStep(atStep, time) {
-    const notes = cafeStepNotes(atStep);
-    if (notes.chord) {
-      for (const midi of notes.chord) {
-        voice(midiToFreq(midi), time, { gain: 0.045, decay: stepSeconds * 8 });
-      }
-    }
-    if (notes.bass) voice(midiToFreq(notes.bass), time, { type: 'sine', gain: 0.09, decay: stepSeconds * 7 });
-    if (notes.drone) voice(midiToFreq(notes.drone), time, { type: 'sine', gain: 0.025, decay: stepSeconds * 3.5 });
-    if (notes.melody) voice(midiToFreq(notes.melody), time, { gain: 0.07, decay: stepSeconds * 3.2 });
-    // Progress follows the audible step, not the lookahead.
-    const delayMs = Math.max(0, (time - ctx.currentTime) * 1000);
-    setTimeout(() => {
-      if (playing) progressBar.style.width = `${Math.round(notes.progress * 100)}%`;
-    }, delayMs);
-  }
-
-  function scheduler() {
-    while (nextTime < ctx.currentTime + 0.35) {
-      scheduleStep(step, nextTime);
-      step += 1;
-      nextTime += stepSeconds;
+  function reflect() {
+    const playing = !audio.paused && !audio.ended;
+    player.classList.toggle('playing', playing);
+    iconPlay.classList.toggle('hidden', playing);
+    iconPause.classList.toggle('hidden', !playing);
+    toggle.setAttribute('aria-label', playing ? 'Pause cafe music' : 'Play cafe music');
+    toggle.setAttribute('aria-pressed', String(playing));
+    if (started) {
+      status.textContent = playing
+        ? `${CAFE_TRACKS[index].artist} · CC BY 4.0`
+        : 'paused · tap play';
     }
   }
 
-  async function play() {
-    if (!ctx) {
-      const AudioCtor = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtor) {
-        status.textContent = 'audio not supported here';
-        return;
-      }
-      ctx = new AudioCtor();
-      master = ctx.createGain();
-      master.gain.value = clampVolume(volume.value / 100) * 0.6;
-      master.connect(ctx.destination);
-    }
-    await ctx.resume();
-    playing = true;
-    step = 0;
-    nextTime = ctx.currentTime + 0.06;
-    scheduler();
-    timer = setInterval(scheduler, 120);
-    player.classList.add('playing');
-    iconPlay.classList.add('hidden');
-    iconPause.classList.remove('hidden');
-    toggle.setAttribute('aria-label', 'Pause cafe music');
-    toggle.setAttribute('aria-pressed', 'true');
-    status.textContent = 'now playing · generated loop';
-  }
-
-  async function pause() {
-    playing = false;
-    if (timer) clearInterval(timer);
-    timer = null;
-    if (ctx) await ctx.suspend(); // no scheduled sound leaks while paused
-    player.classList.remove('playing');
-    iconPlay.classList.remove('hidden');
-    iconPause.classList.add('hidden');
-    toggle.setAttribute('aria-label', 'Play cafe music');
-    toggle.setAttribute('aria-pressed', 'false');
-    status.textContent = 'paused · tap play';
-  }
-
-  toggle.addEventListener('click', () => { (playing ? pause() : play()).catch(() => {}); });
+  toggle.addEventListener('click', () => {
+    if (!started) { started = true; load(index); }
+    if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+  });
+  prev.addEventListener('click', () => { started = true; load(nextTrackIndex(index, -1), { autoplay: !audio.paused }); });
+  next.addEventListener('click', () => { started = true; load(nextTrackIndex(index, 1), { autoplay: !audio.paused }); });
+  audio.addEventListener('ended', () => load(nextTrackIndex(index, 1), { autoplay: true }));
+  audio.addEventListener('play', reflect);
+  audio.addEventListener('pause', reflect);
+  audio.addEventListener('timeupdate', () => {
+    if (audio.duration) progressBar.style.width = `${Math.round((audio.currentTime / audio.duration) * 100)}%`;
+  });
   volume.addEventListener('input', () => {
-    if (master) master.gain.value = clampVolume(volume.value / 100) * 0.6;
+    audio.volume = clampVolume(volume.value / 100) * 0.8;
   });
 }
 

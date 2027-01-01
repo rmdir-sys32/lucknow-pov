@@ -212,19 +212,43 @@ gradients. The light CARTO basemap stays, as it fits the cream theme.
 
 The header is a moving anime cafe scene built from image assets in
 `assets/` (hero cafe interior with Lucknow domes through a jaali arch,
-character/decor cutouts with transparent backgrounds). Characters are
-parked for now (Alien's call): their assets stay in `assets/` but are
-not rendered. The scene life is decor: lamps and garland sway, the
-fan rocks, steam rises from a cup, string lights twinkle, plants
-sway in the foreground, and the background drifts slowly. Animations pause
+character/decor cutouts with transparent backgrounds). Human
+characters are parked for now (Alien's call): their assets stay in
+`assets/` but are not rendered; the orange cat stays, small in the
+foreground. Fan and garland layers were removed too (assets kept).
+Scene life is decor, all flat 2D motion (no 3D transforms on cutouts):
+lamps sway, steam rises from a cup, string lights twinkle, plants
+sway in the foreground corners, background drifts slowly. Design
+direction: Indian + Mediterranean — jaali, jharokha arches, brass,
+terracotta tile strip under the header, cream/sandstone. A generated
+GIF scene may replace the layered header later; structure is
+background layer + title sign + Add place button, easy to swap. Animations pause
 off-screen (IntersectionObserver) and are fully static under
 `prefers-reduced-motion`.
 
-A minimalist fixed-bottom music player plays a generated WebAudio cafe
-loop (warm jazz chords, tanpura-style drone, raga-flavoured melody —
-no audio file, nothing copyrighted or hotlinked). Browsers block
-autoplay with sound, so it starts on the play tap; volume slider and
-loop progress included.
+A minimalist fixed-bottom music player plays a real cafe playlist:
+play/pause, prev/next, track name, volume, progress. Browsers block
+autoplay with sound, so it starts on the play tap and nothing
+downloads before that (`preload="none"`). The earlier generated
+WebAudio loop was removed once real tracks landed. Tracks live in
+`assets/music/` (112 kbps MP3), served at `/assets/music/<name>.mp3`
+via `api/music.js` (base64 route, same binary-push workaround as the
+header images; regenerate with `node scripts/build-music.mjs`).
+
+### Music credits (downloaded 2027-01-01)
+
+All tracks by Kevin MacLeod (incompetech.com), licensed under
+[Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+Re-encoded from 256 kbps to 112 kbps for the web; no other changes.
+Bensound's free licence was checked and rejected (video-only);
+Incompetech CC BY allows website background use and redistribution
+with credit, which is given in the site footer and here.
+
+| Track | Source | Licence |
+| --- | --- | --- |
+| "Casa Bossa Nova" — Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600012 | CC BY 4.0 |
+| "Backbay Lounge" — Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700068 | CC BY 4.0 |
+| "Bossa Antigua" — Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700069 | CC BY 4.0 |
 
 ## Tour mode, filter, sort, Luxury Cafes
 
