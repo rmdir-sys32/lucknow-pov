@@ -56,26 +56,28 @@
   /* Header moods: whole-site daisyUI token swaps. Default (indian) is
      the luxury-cafe theme above. */
   [data-mood="italian"] {
-    --color-base-100: #ffffff; --color-base-200: #eef4fb; --color-base-300: #c9dcf2;
-    --color-base-content: #123a6b; --color-primary: #1756a9; --color-primary-content: #ffffff;
-    --color-secondary: #f2c94c; --color-secondary-content: #123a6b;
-    --color-accent: #1756a9; --color-accent-content: #ffffff;
-    --color-neutral: #123a6b; --color-neutral-content: #ffffff;
+    --color-base-100: #f3ecdd; --color-base-200: #fffaf0; --color-base-300: #e6d9c2;
+    --color-base-content: #26333a; --color-primary: #1d5f7a; --color-primary-content: #eef7fa;
+    --color-secondary: #d96f32; --color-secondary-content: #fff3ea;
+    --color-accent: #1d5f7a; --color-accent-content: #eef7fa;
+    --color-neutral: #33424a; --color-neutral-content: #f3ecdd;
   }
   [data-mood="parisian"] {
-    --color-base-100: #ffffff; --color-base-200: #f2f2f2; --color-base-300: #d9d9d9;
-    --color-base-content: #1c1c1e; --color-primary: #1c1c1e; --color-primary-content: #ffffff;
-    --color-secondary: #b63a2e; --color-secondary-content: #ffffff;
-    --color-accent: #2456a6; --color-accent-content: #ffffff;
-    --color-neutral: #1c1c1e; --color-neutral-content: #ffffff;
+    --color-base-100: #f7efe6; --color-base-200: #fffaf4; --color-base-300: #ead9c8;
+    --color-base-content: #2b211c; --color-primary: #1e4fa3; --color-primary-content: #eef3fd;
+    --color-secondary: #c62f2f; --color-secondary-content: #fdf0f0;
+    --color-accent: #1e4fa3; --color-accent-content: #eef3fd;
+    --color-neutral: #2e2a28; --color-neutral-content: #f7efe6;
   }
   [data-mood="emerald"] {
-    --color-base-100: #f7f3e8; --color-base-200: #e9e4d2; --color-base-300: #cfc39f;
-    --color-base-content: #0e3b2e; --color-primary: #0e5c46; --color-primary-content: #f7f3e8;
-    --color-secondary: #c9a227; --color-secondary-content: #0e3b2e;
-    --color-accent: #0e5c46; --color-accent-content: #f7f3e8;
-    --color-neutral: #0e3b2e; --color-neutral-content: #f7f3e8;
+    color-scheme: dark;
+    --color-base-100: #08251c; --color-base-200: #0e3a2b; --color-base-300: #14503a;
+    --color-base-content: #f3ead2; --color-primary: #c9a24b; --color-primary-content: #241a06;
+    --color-secondary: #2e6b52; --color-secondary-content: #e8f4ec;
+    --color-accent: #e7d8ae; --color-accent-content: #2e2410;
+    --color-neutral: #051a13; --color-neutral-content: #e7d8ae;
   }
+  body, .card, .badge, .btn, .modal-box { transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease; }
   body { font-family: "Inter", ui-sans-system, system-ui, sans-serif; }
   .font-display { font-family: "Fraunces", Georgia, serif; }
   .modal-box { border: 1px solid var(--color-base-300); }
