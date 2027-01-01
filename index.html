@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Lucknow POV — Lucknow places worth visiting</title>
+<meta name="description" content="Lucknow POV: a personal directory of places to visit in Lucknow, mainly uncommon eating spots, saved from Google Maps links with notes and categories.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<!-- daisyUI 5 + Tailwind CSS 4 (CDN build, no build step) -->
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<!-- MapLibre GL JS: the map engine @mapcn/map wraps, used directly so
+     this stays plain HTML (mapcn itself needs React + shadcn). -->
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  /* TasteAtlas-style markers: round photo thumbnail, white outline,
+     name label underneath. No popup; click scrolls to the card. */
+  .lucknow-pov-marker { position: relative; width: 44px; height: 44px; cursor: pointer; background: none; border: 0; padding: 0; }
+  .lucknow-pov-marker-thumb { position: absolute; inset: 0; border-radius: 9999px; overflow: hidden;
+    border: 2px solid #fff; box-shadow: 0 1px 5px rgb(0 0 0 / 0.35); background: #f3f4f6;
+    display: flex; align-items: center; justify-content: center; }
+  .lucknow-pov-marker-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .lucknow-pov-marker-initial { font-weight: 700; font-size: 18px; color: #6b7280; }
+  .lucknow-pov-marker-label { position: absolute; top: calc(100% + 2px); left: 50%; transform: translateX(-50%);
+    white-space: nowrap; font-size: 11px; font-weight: 600; color: #374151;
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; }
+  .lucknow-pov-labels-hidden .lucknow-pov-marker-label { opacity: 0; }
+  .lucknow-pov-marker-check { position: absolute; top: -4px; right: -4px; width: 18px; height: 18px;
+    border-radius: 9999px; background: #16a34a; color: #fff; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; border: 2px solid #fff;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); }
+  .lucknow-pov-marker-visited .lucknow-pov-marker-thumb img { filter: grayscale(60%); opacity: 0.75; }
+  .lucknow-pov-marker-selected .lucknow-pov-marker-thumb { border-color: #dc2626; box-shadow: 0 0 0 3px rgb(220 38 38 / 0.35), 0 1px 5px rgb(0 0 0 / 0.35); }
+  .lucknow-pov-labels-hidden .lucknow-pov-marker:hover .lucknow-pov-marker-label,
+  .lucknow-pov-labels-hidden .lucknow-pov-marker:focus-visible .lucknow-pov-marker-label { opacity: 1; }
+</style>
+</head>
+<body class="bg-base-200 min-h-screen">
+
+<header class="navbar bg-base-100 border-b border-base-300 sticky top-0 z-30 px-4 sm:px-6">
+  <div class="navbar-start flex-col items-start gap-0 w-auto">
+    <span class="text-xl font-bold leading-tight">Lucknow POV</span>
+    <span class="text-xs opacity-60 leading-tight">Lucknow places worth visiting — eating spots first</span>
+  </div>
+  <div class="navbar-end flex-1">
+    <button id="add-open" class="btn btn-primary btn-sm sm:btn-md" type="button">+ Add place</button>
+  </div>
+</header>
+
+<main class="mx-auto max-w-6xl px-4 sm:px-6 py-5 flex flex-col gap-4">
+  <div class="flex flex-col gap-3">
+    <label class="input w-full bg-base-100">
+      <svg class="h-4 w-4 opacity-50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="search" type="search" placeholder="Search places, notes, areas…" aria-label="Search places">
+    </label>
+    <div class="flex flex-wrap items-center gap-2">
+      <div id="category-chips" class="flex flex-wrap gap-2" role="group" aria-label="Filter by category"></div>
+      <label class="ml-auto flex items-center gap-2 text-sm">
+        <span class="opacity-60">Sort</span>
+        <select id="sort" class="select select-sm bg-base-100" aria-label="Sort places">
+          <option value="newest">Newest first</option>
+          <option value="name">Name A-Z</option>
+          <option value="closest">Closest to me</option>
+          <option value="category">Category</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <section aria-label="Map of saved places">
+    <div id="map" class="w-full h-72 sm:h-96 rounded-box border border-base-300 bg-base-100 overflow-hidden"></div>
+    <p id="map-note" class="text-xs opacity-60 mt-1"></p>
+  </section>
+
+  <section aria-label="Tour mode" class="card card-border bg-base-100">
+    <div class="card-body p-3 sm:p-4 gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-bold text-sm mr-1">Tour</span>
+        <button id="tour-start" class="btn btn-neutral btn-sm" type="button">Start tour</button>
+        <button id="tour-next" class="btn btn-outline btn-sm" type="button">Next closest</button>
+        <button id="tour-visited" class="btn btn-outline btn-sm" type="button">Mark visited</button>
+        <button id="tour-random" class="btn btn-outline btn-sm" type="button">Random spot</button>
+        <button id="tour-locate" class="btn btn-ghost btn-sm" type="button">Locate me</button>
+        <button id="tour-reset" class="btn btn-ghost btn-sm" type="button">Reset</button>
+      </div>
+      <div class="flex items-center gap-3">
+        <progress id="tour-progress" class="progress progress-success flex-1" value="0" max="1"></progress>
+        <span id="tour-progress-text" class="text-xs opacity-70 whitespace-nowrap">0 of 0 visited</span>
+      </div>
+      <p id="tour-message" class="text-sm opacity-70" role="status"></p>
+    </div>
+  </section>
+
+  <section id="luxury-section" aria-label="Luxury Cafes" class="flex flex-col gap-3">
+    <div class="flex items-baseline gap-2 pt-2">
+      <h2 class="text-lg font-bold tracking-wide">Luxury Cafes</h2>
+      <span class="text-xs uppercase tracking-widest opacity-50">the fancy ones</span>
+    </div>
+    <div id="luxury-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    <p id="luxury-empty" class="text-sm opacity-60">No luxury cafes yet. Add the first one: use the Add place button and set the category to Luxury Cafes.</p>
+  </section>
+
+  <p id="status" class="text-sm opacity-70" role="status">Loading places…</p>
+  <div id="cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+  <footer class="text-xs opacity-50 pt-4 pb-6">
+    Saved from Google Maps links. Map © OpenStreetMap contributors © CARTO.
+  </footer>
+</main>
+
+<dialog id="add-modal" class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box max-h-[92dvh] overflow-y-auto">
+    <h3 class="text-lg font-bold">Add a place</h3>
+    <p class="text-sm opacity-70 mt-1">Paste a Google Maps link. The name and photo are fetched for you when Maps provides them.</p>
+
+    <div id="form-alert" role="alert" class="alert alert-error alert-soft mt-3 hidden">
+      <span id="form-alert-text"></span>
+    </div>
+
+    <form id="add-form" class="flex flex-col gap-3 mt-4">
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Google Maps link *</legend>
+        <input id="f-maps-url" class="input w-full" type="url" required
+               placeholder="https://maps.app.goo.gl/…" autocomplete="off">
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Category</legend>
+        <input id="f-category" class="input w-full" type="text" value="Food"
+               list="category-list" maxlength="60" autocomplete="off"
+               placeholder="Food, Chai, Biryani, Viewpoints…">
+        <datalist id="category-list"></datalist>
+        <p class="label">Pick an existing one or type your own.</p>
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Your note</legend>
+        <textarea id="f-note" class="textarea w-full" rows="3" maxlength="1000"
+                  placeholder="Why this place? What to order? Who told you about it?"></textarea>
+      </fieldset>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Name (optional)</legend>
+          <input id="f-name" class="input w-full" type="text" maxlength="200"
+                 placeholder="Overrides the fetched name" autocomplete="off">
+        </fieldset>
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Image URL (optional)</legend>
+          <input id="f-image-url" class="input w-full" type="url"
+                 placeholder="https://…" autocomplete="off">
+        </fieldset>
+      </div>
+
+      <!-- Honeypot: hidden from people, bots fill it and get dropped. -->
+      <div class="absolute -left-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
+        <label>Website<input id="f-website" type="text" tabindex="-1" autocomplete="off"></label>
+      </div>
+
+      <div class="modal-action">
+        <button class="btn btn-ghost" type="button" id="add-cancel">Cancel</button>
+        <button class="btn btn-primary" type="submit" id="add-submit">Add place</button>
+      </div>
+    </form>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Close">close</button></form>
+</dialog>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

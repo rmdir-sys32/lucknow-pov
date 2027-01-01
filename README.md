@@ -1,0 +1,180 @@
+# Lucknow POV
+
+A personal directory of places to visit in Lucknow — mainly uncommon eating
+spots that do not get reviewed much. Paste a Google Maps link, pick a
+category (default `Food`, or type your own), add your own note, and it shows
+up as a card plus a pin on a simple map window for planning a tour around
+the city. Sibling of Toolbin, same shape: static HTML + Vercel serverless
+API + Neon. No framework, no build step.
+
+- Live: https://lucknowpov.vercel.app
+- Repo: https://github.com/rmdir-sys32/lucknow-pov
+- Data: Neon Micro Projects, schema `lucknow_pov`, table `lucknow_pov.places`
+
+## Adding is public
+
+By Alien's choice, **anyone with the link can add places** — there is no
+password and no login. Guards against abuse instead:
+
+- Only Google Maps links are accepted (`maps.app.goo.gl`, `goo.gl/maps`,
+  `maps.google.*`, `google.*/maps`), checked again on every redirect
+  (SSRF guard).
+- Length caps: category 60, note 1000, name 200 characters.
+- The same Maps link cannot be added twice (409).
+- A honeypot form field silently drops bots that fill it.
+- Per-IP rate limit: 10 adds/hour, 30/day. IPs are HMAC-hashed in
+  `lucknow_pov.rate_limits`; raw IPs are never stored or returned.
+
+Residual risk: a determined human (or a botnet under the per-IP limits) can
+still add junk places, and there is no delete/edit UI yet — cleanup means
+deleting rows in Neon. If that becomes a problem, flipping to
+password-only adding is a small change: check a password field against an
+env var at the top of the POST branch in `api/places.js` and add the field
+back to the form in `index.html`.
+
+## How adding works
+
+`POST /api/places` with `{ maps_url, category?, note?, name?, image_url? }`.
+The server follows the Maps link (short links redirect to the full place
+URL) and best-effort extracts:
+
+- **Name / address** from the page's `og:title`, or the `/maps/place/<name>`
+  segment of the resolved URL.
+- **Photo** from `og:image` / `twitter:image`. Verified live: share links
+  (`maps.app.goo.gl`, the kind the Maps app produces) return the real place
+  photo + name + address in og: tags to a link-preview user agent, so that
+  is what the fetcher sends. Generic Maps-icon and signed static-map
+  og:images are filtered out rather than stored.
+- **Coordinates** from the `!3d<lat>!4d<lng>` pin in the URL (preferred) or
+  the `@<lat>,<lng>` map centre. Share links carry neither, so name+address
+  is then geocoded via OpenStreetMap Nominatim (free, no key) and accepted
+  only inside a Lucknow bounding box.
+
+Manual `name` / `image_url` in the form always win over fetched values.
+If the fetch fails, the place is still saved with no photo and the card
+shows a clean placeholder.
+
+### Honest limits of Maps image fetching
+
+This is scraping public meta tags, not an official API (the Places API
+needs a key and billing). So: Google can change or block it at any time;
+full `/maps/place/...` desktop links and search/area links often have no
+real photo (share links work best); consent walls can block the fetch;
+the photo is hotlinked from Google's CDN, not stored, so it can break
+later. Geocoded pins are approximate and uncommon spots may not be in
+OpenStreetMap yet (card still shows, no pin). The manual name/image URL
+fields are the escape hatch. Duplicate detection is by exact submitted
+link — two different short links to the same place will not be recognised
+as dupes.
+
+## The map
+
+Alien asked for `@mapcn/map` (shadcn) but also to keep everything HTML.
+mapcn is a React + shadcn/ui component, so it cannot drop into a plain
+HTML page; using it literally would mean a React/Vite or Next rewrite.
+Instead the page uses **MapLibre GL JS directly** (pinned CDN build) —
+the same engine mapcn wraps — with the same free CARTO basemap
+(`positron-gl-style`, OpenStreetMap data, attribution shown), no API key.
+
+It is deliberately simple: one fixed-height window on the light CARTO
+Positron basemap, Lucknow-centred by default (zoom clamped to the city),
+fit-bounds when places exist, zoom control only. Markers follow Alien's
+TasteAtlas reference: each place's photo as a small round thumbnail with
+a white outline and its name as a label underneath (initial-letter circle
+when there is no photo; labels hide below zoom 12, shown on hover).
+Clicking a marker scrolls to and highlights its card. No routes,
+directions or navigation — details and "Open in Maps" live on the cards.
+Pins follow the search/category filter so a category can be tour-planned
+on its own. Places without coordinates still show as cards, just no pin.
+If the map library or tiles fail to load, the cards still work.
+
+No CSP header is set: the Tailwind browser build + MapLibre worker make a
+strict policy brittle, and a broken page is worse than none here. If one
+is added later it must allow the jsDelivr/unpkg CDNs, `worker-src blob:`,
+and `*.basemaps.cartocdn.com`.
+
+## Data
+
+Neon project **Micro Projects** (shared, one schema per micro-project),
+schema `lucknow_pov`:
+
+```sql
+CREATE TABLE lucknow_pov.places (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name        text,
+  maps_url    text UNIQUE,
+  image_url   text,
+  category    text NOT NULL DEFAULT 'Food',  -- its own column
+  note        text,                          -- separate from category
+  address     text,
+  latitude    double precision,
+  longitude   double precision,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE lucknow_pov.rate_limits (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ip_hash    text NOT NULL,  -- HMAC hash, never a raw IP
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+```
+
+`GET /api/places` returns `{ places: [...] }`, newest first, `no-store`
+so a newly added place shows immediately. The API talks to Neon over its
+HTTP SQL endpoint (direct Postgres from the Muse VM fails SSL), same
+pattern as Toolbin.
+
+## Env vars (Vercel project settings only, never committed)
+
+| Name | Purpose |
+| --- | --- |
+| `MICRO_PROJECTS_DATABASE_URL` | Neon pooled connection string for Micro Projects |
+
+That is the only one. There is intentionally no admin-password env var:
+adding is public (see above).
+
+## Files
+
+- `index.html` — page shell (daisyUI 5 + Tailwind 4 CDN, MapLibre CDN)
+- `app.js` — cards, search, category chips, map + pin sync, add form
+- `api/places.js` — GET/POST endpoint, guards, rate limit
+- `lib/maps.js` — Maps URL allowlist, meta/coords extraction, fetching
+- `lib/db.js` — Neon HTTP SQL helper
+- `tests/places.test.js` — `node --test` (offline; fetch/DB stubbed)
+- `scripts/dev-server.mjs` — local static + API server
+
+## Tour mode, filter, sort, Luxury Cafes
+
+- **Tour bar** under the map: Start tour, Next closest (nearest
+  not-yet-visited place from the current stop — a nearest-neighbour chain
+  across spots), Mark visited (then auto-advances), Random spot, Locate me
+  (browser geolocation, only on click; tour/sort then start from you,
+  otherwise central Lucknow), Reset. Progress shows "X of Y visited" with
+  a progress bar; finishing a view shows a completion message.
+- **Visited is per-browser** (`localStorage` key `lucknow-pov-visited`):
+  public site, no accounts, nothing visited-related is stored in Neon.
+  Visited markers get a green check and muted photo; cards get a Visited
+  badge. The tour only walks visible (filtered/searched) places that have
+  coordinates; pin-less places still show as cards.
+- **Filter + sort**: category chips with counts (All, Food, Luxury Cafes
+  preset, plus any category people add) and a sort dropdown — Newest
+  first, Name A-Z, Closest to me, Category. Both apply to cards and map
+  markers together.
+- **Luxury Cafes** is a preset category in the add form and a dedicated
+  section above the main grid in the All view, visible from day one with
+  an invite line until the first luxury cafe is added.
+
+## Run / test
+
+```bash
+node --test tests/*.test.js
+
+# Local site + API (needs the Neon connection string):
+echo 'MICRO_PROJECTS_DATABASE_URL=postgres://…' > .env.local   # gitignored
+node scripts/dev-server.mjs        # http://localhost:3000
+```
+
+Deploy: Vercel project `lucknowpov` (production
+https://lucknowpov.vercel.app), env `MICRO_PROJECTS_DATABASE_URL` set for
+production + preview in Vercel project settings.

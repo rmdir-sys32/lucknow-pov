@@ -1,0 +1,532 @@
+// Lucknow POV frontend: cards + MapLibre map, kept in sync with search/filter.
+// Plain HTML/JS on purpose. @mapcn/map (the component Alien pointed at) is
+// React + shadcn, so this uses MapLibre GL JS directly — the same engine
+// and the same free CARTO basemap mapcn uses, no API key.
+
+export const LUCKNOW = { lng: 80.9462, lat: 26.8467, zoom: 11 };
+export const MAP_STYLE_URL = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
+
+export function hasCoords(place) {
+  return Number.isFinite(Number(place?.latitude)) &&
+    Number.isFinite(Number(place?.longitude)) &&
+    place.latitude !== null && place.longitude !== null;
+}
+
+export function placesWithCoords(places) {
+  return places.filter(hasCoords);
+}
+
+export function categoryCounts(places) {
+  const counts = new Map();
+  for (const place of places) {
+    const category = place.category || 'Food';
+    counts.set(category, (counts.get(category) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([category, count]) => ({ category, count }))
+    .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category));
+}
+
+export function filterPlaces(places, { search = '', category = 'All' } = {}) {
+  const needle = search.trim().toLowerCase();
+  return places.filter((place) => {
+    if (category !== 'All' && (place.category || 'Food') !== category) return false;
+    if (!needle) return true;
+    const haystack = [place.name, place.note, place.category, place.address]
+      .filter(Boolean).join(' ').toLowerCase();
+    return haystack.includes(needle);
+  });
+}
+
+export const LUXURY_CATEGORY = 'Luxury Cafes';
+export const PRESET_CATEGORIES = ['Food', LUXURY_CATEGORY];
+
+export function isLuxury(place) {
+  return (place?.category || '').trim().toLowerCase() === LUXURY_CATEGORY.toLowerCase();
+}
+
+/** Great-circle distance in km between {lat,lng} points. */
+export function haversineKm(a, b) {
+  const rad = (deg) => (deg * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
+
+export function placePoint(place) {
+  return { lat: Number(place.latitude), lng: Number(place.longitude) };
+}
+
+/**
+ * Nearest not-yet-visited place with coordinates, from a {lat,lng} origin.
+ * The engine of the tour: repeated calls chain a nearest-neighbour route.
+ */
+export function nearestUnvisited(places, origin, visitedIds = new Set(), excludeId = null) {
+  let best = null;
+  let bestKm = Infinity;
+  for (const place of placesWithCoords(places)) {
+    if (visitedIds.has(place.id) || place.id === excludeId) continue;
+    const km = haversineKm(origin, placePoint(place));
+    if (km < bestKm) { best = place; bestKm = km; }
+  }
+  return best ? { place: best, km: bestKm } : null;
+}
+
+/** Sort a copy of places. 'closest' puts coordinate-less places last. */
+export function sortPlaces(places, sort = 'newest', origin = LUCKNOW) {
+  const list = [...places];
+  if (sort === 'name') {
+    list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  } else if (sort === 'category') {
+    list.sort((a, b) =>
+      (a.category || 'Food').localeCompare(b.category || 'Food') ||
+      (a.name || '').localeCompare(b.name || ''));
+  } else if (sort === 'closest') {
+    const km = (place) => (hasCoords(place) ? haversineKm(origin, placePoint(place)) : Infinity);
+    list.sort((a, b) => km(a) - km(b));
+  } else {
+    list.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  }
+  return list;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+}
+
+const PIN_SVG = `<svg class="h-10 w-10 opacity-30" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`;
+
+function cardHtml(place, { visited = false, selected = false } = {}) {
+  const image = place.image_url
+    ? `<img src="${escapeHtml(place.image_url)}" alt="${escapeHtml(place.name)}"
+         class="absolute inset-0 h-full w-full object-cover" loading="lazy"
+         referrerpolicy="no-referrer" onerror="this.remove()">`
+    : '';
+  const note = place.note ? `<p class="text-sm">${escapeHtml(place.note)}</p>` : '';
+  const address = place.address
+    ? `<p class="text-xs opacity-60">${escapeHtml(place.address)}</p>` : '';
+  const showOnMap = hasCoords(place)
+    ? `<button class="btn btn-ghost btn-sm" type="button" data-show-on-map="${escapeHtml(place.id)}">Show on map</button>`
+    : '';
+  return `
+  <article class="card card-border bg-base-100 overflow-hidden${selected ? ' ring-2 ring-error' : ''}" data-place-id="${escapeHtml(place.id)}">
+    <figure class="relative aspect-video bg-base-200 flex flex-col items-center justify-center gap-1">
+      ${PIN_SVG}<span class="text-xs opacity-50">No photo yet</span>${image}
+    </figure>
+    <div class="card-body p-4 gap-2">
+      <div class="flex items-start justify-between gap-2">
+        <h2 class="card-title text-base leading-snug">${escapeHtml(place.name)}</h2>
+        <span class="flex shrink-0 flex-col items-end gap-1">
+          <span class="badge badge-soft">${escapeHtml(place.category || 'Food')}</span>
+          ${visited ? '<span class="badge badge-success badge-sm">Visited</span>' : ''}
+        </span>
+      </div>
+      ${note}${address}
+      <div class="card-actions mt-1 items-center">
+        <a class="btn btn-neutral btn-sm" href="${escapeHtml(place.maps_url)}"
+           target="_blank" rel="noopener noreferrer">Open in Maps</a>
+        ${showOnMap}
+      </div>
+    </div>
+  </article>`;
+}
+
+function markerElement(place, onClick, { visited = false, selected = false } = {}) {
+  // TasteAtlas-style marker: the place photo as a round thumbnail with a
+  // white outline and the name as a small label under it. No popup, no
+  // navigation: clicking scrolls to the card, where the details live.
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'lucknow-pov-marker' +
+    (visited ? ' lucknow-pov-marker-visited' : '') +
+    (selected ? ' lucknow-pov-marker-selected' : '');
+  el.title = place.name || 'Place';
+  el.setAttribute('aria-label', `Show ${place.name || 'place'} card`);
+  const initial = escapeHtml((place.name || '?').trim().charAt(0).toUpperCase() || '?');
+  const label = escapeHtml(
+    (place.name || 'Unnamed place').length > 22
+      ? `${place.name.slice(0, 21)}…`
+      : place.name || 'Unnamed place',
+  );
+  el.innerHTML = `
+    <span class="lucknow-pov-marker-thumb">
+      <span class="lucknow-pov-marker-initial">${initial}</span>
+      ${place.image_url ? `<img src="${escapeHtml(place.image_url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+    </span>
+    ${visited ? '<span class="lucknow-pov-marker-check" aria-hidden="true">✓</span>' : ''}
+    <span class="lucknow-pov-marker-label">${label}</span>`;
+  el.addEventListener('click', () => onClick(place));
+  return el;
+}
+
+function init() {
+  const els = {
+    search: document.getElementById('search'),
+    chips: document.getElementById('category-chips'),
+    cards: document.getElementById('cards'),
+    status: document.getElementById('status'),
+    map: document.getElementById('map'),
+    mapNote: document.getElementById('map-note'),
+    modal: document.getElementById('add-modal'),
+    form: document.getElementById('add-form'),
+    alert: document.getElementById('form-alert'),
+    alertText: document.getElementById('form-alert-text'),
+    submit: document.getElementById('add-submit'),
+    categoryList: document.getElementById('category-list'),
+    sort: document.getElementById('sort'),
+    luxurySection: document.getElementById('luxury-section'),
+    luxuryCards: document.getElementById('luxury-cards'),
+    luxuryEmpty: document.getElementById('luxury-empty'),
+    tourMessage: document.getElementById('tour-message'),
+    tourProgress: document.getElementById('tour-progress'),
+    tourProgressText: document.getElementById('tour-progress-text'),
+    tourStart: document.getElementById('tour-start'),
+    tourNext: document.getElementById('tour-next'),
+    tourVisited: document.getElementById('tour-visited'),
+    tourRandom: document.getElementById('tour-random'),
+    tourLocate: document.getElementById('tour-locate'),
+    tourReset: document.getElementById('tour-reset'),
+  };
+
+  let places = [];
+  let activeCategory = 'All';
+  let map = null;
+  // Visited is personal and per-browser (public site, no accounts):
+  // localStorage only, never sent to Neon.
+  let visited = new Set();
+  try {
+    visited = new Set(JSON.parse(localStorage.getItem('lucknow-pov-visited') || '[]'));
+  } catch { visited = new Set(); }
+  let selectedId = null;
+  let userLocation = null; // { lat, lng } after Locate me grants permission
+  let userMarker = null;
+
+  const saveVisited = () => {
+    try { localStorage.setItem('lucknow-pov-visited', JSON.stringify([...visited])); } catch {}
+  };
+  const origin = () => userLocation || { lat: LUCKNOW.lat, lng: LUCKNOW.lng };
+  const cardState = (place) => ({
+    visited: visited.has(place.id),
+    selected: place.id === selectedId,
+  });
+  const markers = new Map(); // place id -> { marker, place }
+
+  // --- map (cards must keep working if the library/tiles fail) --------
+  function initMap() {
+    if (!window.maplibregl) {
+      els.map.innerHTML = '<p class="p-4 text-sm opacity-60">Map could not load. The list below still works.</p>';
+      return;
+    }
+    try {
+      map = new window.maplibregl.Map({
+        container: els.map,
+        style: MAP_STYLE_URL,
+        center: [LUCKNOW.lng, LUCKNOW.lat],
+        zoom: LUCKNOW.zoom,
+        minZoom: 10,
+        maxZoom: 17,
+        attributionControl: { compact: true },
+      });
+      map.addControl(new window.maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+      const updateLabels = () =>
+        els.map.classList.toggle('lucknow-pov-labels-hidden', map.getZoom() < 12);
+      map.on('zoom', updateLabels);
+      map.on('load', () => { updateLabels(); syncMarkers(visiblePlaces(), { fit: true }); });
+    } catch {
+      map = null;
+      els.map.innerHTML = '<p class="p-4 text-sm opacity-60">Map could not load. The list below still works.</p>';
+    }
+  }
+
+  function syncMarkers(visible, { fit = false } = {}) {
+    if (!map || !window.maplibregl) return;
+    const pinned = placesWithCoords(visible);
+    for (const entry of markers.values()) entry.marker.remove();
+    markers.clear();
+    for (const place of pinned) {
+      const marker = new window.maplibregl.Marker({
+        element: markerElement(place, highlightCard, cardState(place)),
+        anchor: 'center',
+      })
+        .setLngLat([Number(place.longitude), Number(place.latitude)])
+        .addTo(map);
+      markers.set(place.id, { marker, place });
+    }
+    const unpinned = visible.length - pinned.length;
+    els.mapNote.textContent = visible.length
+      ? `${pinned.length} of ${visible.length} shown on the map${unpinned ? ` · ${unpinned} without coordinates yet` : ''}`
+      : 'No places yet — the map is centred on Lucknow.';
+    if (fit && pinned.length) {
+      const bounds = new window.maplibregl.LngLatBounds();
+      for (const place of pinned) bounds.extend([Number(place.longitude), Number(place.latitude)]);
+      map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 600 });
+    }
+  }
+
+  function highlightCard(place) {
+    const card = document.querySelector(
+      `#luxury-cards [data-place-id="${CSS.escape(place.id)}"], #cards [data-place-id="${CSS.escape(place.id)}"]`,
+    );
+    if (!card) return;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.style.boxShadow = '0 0 0 3px #dc2626';
+    setTimeout(() => { card.style.boxShadow = ''; }, 1600);
+  }
+
+  function showOnMap(place) {
+    if (!map || !hasCoords(place)) return;
+    els.map.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    map.flyTo({ center: [Number(place.longitude), Number(place.latitude)], zoom: Math.max(map.getZoom(), 14) });
+
+  }
+
+  // --- list rendering ---------------------------------------------------
+  function visiblePlaces() {
+    return filterPlaces(places, { search: els.search.value, category: activeCategory });
+  }
+
+  function renderChips() {
+    const counts = categoryCounts(places);
+    if (activeCategory !== 'All' && activeCategory !== LUXURY_CATEGORY &&
+        !counts.some((c) => c.category === activeCategory)) {
+      activeCategory = 'All';
+    }
+    if (!counts.some((c) => c.category === LUXURY_CATEGORY)) {
+      counts.push({ category: LUXURY_CATEGORY, count: 0 });
+    }
+    const chip = (label, count) => `
+      <button type="button" data-category="${escapeHtml(label)}"
+        class="btn btn-sm ${activeCategory === label ? 'btn-neutral' : 'btn-outline'}">
+        ${escapeHtml(label)} <span class="badge badge-sm">${count}</span>
+      </button>`;
+    els.chips.innerHTML = chip('All', places.length) +
+      counts.map(({ category, count }) => chip(category, count)).join('');
+    els.categoryList.innerHTML = [...PRESET_CATEGORIES, ...counts.map((c) => c.category)]
+      .filter((value, index, all) => all.indexOf(value) === index)
+      .map((category) => `<option value="${escapeHtml(category)}"></option>`).join('');
+  }
+
+  function renderTour(visible) {
+    const done = visible.filter((place) => visited.has(place.id)).length;
+    els.tourProgress.max = Math.max(visible.length, 1);
+    els.tourProgress.value = done;
+    els.tourProgressText.textContent = `${done} of ${visible.length} visited`;
+    const tourable = placesWithCoords(visible);
+    const remaining = tourable.filter((place) => !visited.has(place.id));
+    els.tourStart.disabled = !remaining.length;
+    els.tourNext.disabled = !remaining.length;
+    els.tourRandom.disabled = !tourable.length;
+    els.tourVisited.disabled = !selectedId || visited.has(selectedId);
+    if (visible.length && done === visible.length) {
+      els.tourMessage.textContent = 'Tour complete: every place in this view is visited. Reset to play again.';
+    }
+  }
+
+  function render({ fitMap = false } = {}) {
+    renderChips();
+    const visible = sortPlaces(visiblePlaces(), els.sort.value, origin());
+    // Luxury Cafes section: visible from day one in the All view.
+    const luxury = sortPlaces(
+      filterPlaces(places, { search: els.search.value }).filter(isLuxury),
+      els.sort.value, origin(),
+    );
+    els.luxurySection.style.display = activeCategory === 'All' ? '' : 'none';
+    els.luxuryCards.innerHTML = luxury.map((place) => cardHtml(place, cardState(place))).join('');
+    els.luxuryEmpty.style.display = luxury.length ? 'none' : '';
+    if (!places.length) {
+      els.status.textContent = '';
+      els.cards.innerHTML = `
+        <div class="card card-border bg-base-100 sm:col-span-2 lg:col-span-3">
+          <div class="card-body items-center text-center gap-2 py-10">
+            ${PIN_SVG}
+            <h2 class="card-title">No places yet</h2>
+            <p class="text-sm opacity-70 max-w-sm">Add the first spot: paste its Google Maps link, pick a category, write why it is worth visiting.</p>
+            <button class="btn btn-primary btn-sm mt-2" type="button" data-open-add>Add the first place</button>
+          </div>
+        </div>`;
+    } else if (!visible.length) {
+      els.status.textContent = 'Nothing matches that search/filter.';
+      els.cards.innerHTML = '';
+    } else {
+      els.status.textContent = `${visible.length} of ${places.length} place${places.length === 1 ? '' : 's'}`;
+      els.cards.innerHTML = visible.map((place) => cardHtml(place, cardState(place))).join('');
+    }
+    renderTour(visible);
+    syncMarkers(visible, { fit: fitMap });
+  }
+
+  // --- tour mode ----------------------------------------------------------
+  function selectPlace(place, message) {
+    selectedId = place.id;
+    if (message) els.tourMessage.textContent = message;
+    render();
+    if (map && hasCoords(place)) {
+      els.map.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      map.flyTo({
+        center: [Number(place.longitude), Number(place.latitude)],
+        zoom: Math.max(map.getZoom(), 14),
+      });
+    }
+  }
+
+  function tourOrigin() {
+    const selected = places.find((place) => place.id === selectedId);
+    return selected && hasCoords(selected) ? placePoint(selected) : origin();
+  }
+
+  function goNextClosest() {
+    const visible = visiblePlaces();
+    const next = nearestUnvisited(visible, tourOrigin(), visited, selectedId);
+    if (!next) {
+      els.tourMessage.textContent = placesWithCoords(visible).length
+        ? 'No unvisited places left in this view. Tour complete.'
+        : 'No places with map pins in this view yet.';
+      return;
+    }
+    selectPlace(next.place,
+      `Next stop: ${next.place.name} (${next.km < 1
+        ? `${Math.round(next.km * 1000)} m`
+        : `${next.km.toFixed(1)} km`} away).`);
+  }
+
+  async function loadPlaces() {
+    try {
+      const response = await fetch('/api/places');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      places = Array.isArray(data.places) ? data.places : [];
+      render({ fitMap: true });
+    } catch {
+      els.status.innerHTML = 'Could not load places. <button class="btn btn-xs btn-outline" type="button" id="retry">Retry</button>';
+      document.getElementById('retry')?.addEventListener('click', loadPlaces);
+    }
+  }
+
+  // --- events -------------------------------------------------------------
+  els.search.addEventListener('input', () => render());
+  els.sort.addEventListener('change', () => render());
+  els.chips.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-category]');
+    if (!button) return;
+    activeCategory = button.dataset.category;
+    render({ fitMap: true });
+  });
+  const onCardClick = (event) => {
+    if (event.target.closest('[data-open-add]')) return els.modal.showModal();
+    const showButton = event.target.closest('[data-show-on-map]');
+    const card = event.target.closest('[data-place-id]');
+    if (!card) return;
+    if (!showButton) return;
+    const place = places.find((p) => p.id === card.dataset.placeId);
+    if (place) showOnMap(place);
+  };
+  els.cards.addEventListener('click', onCardClick);
+  els.luxuryCards.addEventListener('click', onCardClick);
+
+  els.tourStart.addEventListener('click', () => {
+    selectedId = null;
+    els.tourMessage.textContent = userLocation
+      ? 'Tour started from your location. Follow the nearest stops.'
+      : 'Tour started. Tip: Locate me makes the first stop the closest to you.';
+    goNextClosest();
+  });
+  els.tourNext.addEventListener('click', goNextClosest);
+  els.tourVisited.addEventListener('click', () => {
+    if (!selectedId) return;
+    visited.add(selectedId);
+    saveVisited();
+    const place = places.find((p) => p.id === selectedId);
+    els.tourMessage.textContent = `Visited: ${place?.name || 'place'}. On to the next closest.`;
+    render();
+    goNextClosest();
+  });
+  els.tourRandom.addEventListener('click', () => {
+    const tourable = placesWithCoords(visiblePlaces());
+    if (!tourable.length) return;
+    const unvisited = tourable.filter((place) => !visited.has(place.id));
+    const pool = unvisited.length ? unvisited : tourable;
+    selectPlace(pool[Math.floor(Math.random() * pool.length)], 'Random spot picked. Good luck.');
+  });
+  els.tourReset.addEventListener('click', () => {
+    visited = new Set();
+    saveVisited();
+    selectedId = null;
+    els.tourMessage.textContent = 'Tour reset. Visited marks cleared on this device.';
+    render();
+  });
+  els.tourLocate.addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      els.tourMessage.textContent = 'Location is not available in this browser.';
+      return;
+    }
+    els.tourMessage.textContent = 'Finding your location…';
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        userLocation = { lat: position.coords.latitude, lng: position.coords.longitude };
+        els.tourMessage.textContent = 'Location set. Next closest and Closest sort now start from you.';
+        if (map && window.maplibregl) {
+          userMarker?.remove();
+          const dot = document.createElement('div');
+          dot.style.cssText = 'width:14px;height:14px;border-radius:9999px;background:#2563eb;border:2px solid #fff;box-shadow:0 1px 4px rgb(0 0 0/.35)';
+          userMarker = new window.maplibregl.Marker({ element: dot })
+            .setLngLat([userLocation.lng, userLocation.lat]).addTo(map);
+          map.flyTo({ center: [userLocation.lng, userLocation.lat], zoom: Math.max(map.getZoom(), 13) });
+        }
+        render();
+      },
+      () => {
+        els.tourMessage.textContent = 'Location permission denied. Tour will start from central Lucknow.';
+      },
+      { timeout: 10000 },
+    );
+  });
+
+  document.getElementById('add-open').addEventListener('click', () => els.modal.showModal());
+  document.getElementById('add-cancel').addEventListener('click', () => els.modal.close());
+
+  els.form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    els.alert.classList.add('hidden');
+    els.submit.disabled = true;
+    els.submit.innerHTML = '<span class="loading loading-spinner loading-sm"></span> Adding…';
+    const value = (id) => document.getElementById(id).value.trim();
+    try {
+      const response = await fetch('/api/places', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          maps_url: value('f-maps-url'),
+          category: value('f-category') || 'Food',
+          note: value('f-note'),
+          name: value('f-name'),
+          image_url: value('f-image-url'),
+          website: value('f-website'),
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || `could not add (HTTP ${response.status})`);
+      if (data.place) places = [data.place, ...places];
+      activeCategory = 'All';
+      els.search.value = '';
+      els.form.reset();
+      document.getElementById('f-category').value = 'Food';
+      els.modal.close();
+      render({ fitMap: true });
+    } catch (error) {
+      els.alertText.textContent = error.message;
+      els.alert.classList.remove('hidden');
+    } finally {
+      els.submit.disabled = false;
+      els.submit.textContent = 'Add place';
+    }
+  });
+
+  initMap();
+  loadPlaces();
+}
+
+if (typeof document !== 'undefined') init();

@@ -1,0 +1,47 @@
+// Local dev server: static files + the real /api/places handler.
+// Usage: MICRO_PROJECTS_DATABASE_URL=... node scripts/dev-server.mjs
+// (or put that line in .env.local — gitignored, never commit it.)
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+import handler from '../api/places.js';
+
+if (!process.env.MICRO_PROJECTS_DATABASE_URL && existsSync('.env.local')) {
+  for (const line of readFileSync('.env.local', 'utf8').split('\n')) {
+    const match = line.match(/^([A-Z_]+)=(.*)$/);
+    if (match) process.env[match[1]] = match[2].trim();
+  }
+}
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml',
+  '.json': 'application/json', '.md': 'text/plain' };
+const port = Number(process.env.PORT || 3000);
+
+createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/api/places') {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const raw = Buffer.concat(chunks).toString();
+    req.body = raw || undefined;
+    res.setHeader = res.setHeader.bind(res);
+    res.status = (code) => { res.statusCode = code; return res; };
+    res.json = (payload) => {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify(payload));
+      return res;
+    };
+    return handler(req, res);
+  }
+  const path = normalize(join(process.cwd(), url.pathname === '/' ? 'index.html' : url.pathname));
+  if (!path.startsWith(process.cwd())) { res.statusCode = 403; return res.end(); }
+  try {
+    const data = await readFile(path);
+    res.setHeader('Content-Type', TYPES[extname(path)] || 'application/octet-stream');
+    res.end(data);
+  } catch {
+    res.statusCode = 404;
+    res.end('not found');
+  }
+}).listen(port, () => console.log(`Lucknow POV local: http://localhost:${port}`));
