@@ -613,6 +613,207 @@ function createLogoPicker(fileInput, previewImg) {
   };
 }
 
+/** Virtual Cafe + pomodoro: whole-window seated scene, player below,
+ *  timer on top. Timestamp-based so hidden tabs keep correct time. */
+export const POMODORO_PRESETS = [
+  { id: '15/3', focusMin: 15, breakMin: 3 },
+  { id: '25/5', focusMin: 25, breakMin: 5 },
+  { id: '50/10', focusMin: 50, breakMin: 10 },
+];
+
+export function pomodoroPreset(id) {
+  return POMODORO_PRESETS.find((p) => p.id === id) || POMODORO_PRESETS[1];
+}
+
+export function createPomodoroState(presetId = '25/5') {
+  const preset = pomodoroPreset(presetId);
+  return {
+    preset: preset.id, phase: 'focus', running: false,
+    endsAt: null, remainingMs: preset.focusMin * 60000, sessions: 0,
+  };
+}
+
+export function pomodoroPhaseMs(state) {
+  const preset = pomodoroPreset(state.preset);
+  return (state.phase === 'break' ? preset.breakMin : preset.focusMin) * 60000;
+}
+
+/** Advance through any phase boundaries crossed by `now` (hidden tab,
+ *  refresh, sleep). Returns { state, transitions } — pure, no mutation. */
+export function advancePomodoro(state, now) {
+  let s = { ...state };
+  let transitions = 0;
+  while (s.running && s.endsAt !== null && now >= s.endsAt) {
+    if (s.phase === 'focus') s.sessions += 1;
+    s.phase = s.phase === 'focus' ? 'break' : 'focus';
+    s.endsAt += pomodoroPhaseMs(s);
+    transitions += 1;
+    if (transitions > 1000) { // clock jump guard: restart phase from now
+      s.endsAt = now + pomodoroPhaseMs(s);
+      break;
+    }
+  }
+  return { state: s, transitions };
+}
+
+export function pomodoroRemainingMs(state, now) {
+  if (state.running && state.endsAt !== null) return Math.max(0, state.endsAt - now);
+  return Math.max(0, state.remainingMs ?? pomodoroPhaseMs(state));
+}
+
+export function formatPomodoroClock(ms) {
+  const totalSec = Math.ceil(Math.max(0, ms) / 1000);
+  const m = Math.floor(totalSec / 60);
+  const sec = totalSec % 60;
+  return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+}
+
+export function pomodoroFromStorage(raw) {
+  try {
+    const s = JSON.parse(raw);
+    if (!s || typeof s !== 'object') return createPomodoroState();
+    const base = createPomodoroState(s.preset);
+    return {
+      ...base,
+      phase: s.phase === 'break' ? 'break' : 'focus',
+      running: Boolean(s.running),
+      endsAt: Number.isFinite(s.endsAt) ? s.endsAt : null,
+      remainingMs: Number.isFinite(s.remainingMs) ? s.remainingMs : base.remainingMs,
+      sessions: Number.isFinite(s.sessions) ? Math.max(0, Math.floor(s.sessions)) : 0,
+    };
+  } catch { return createPomodoroState(); }
+}
+
+function chimeBell() {
+  // Gentle generated bell; respects the explicit sound-off preference.
+  try {
+    if (!soundPrefFromStorage(localStorage.getItem('lucknow-pov-sound'))) return;
+  } catch { /* private mode: still chime */ }
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = chimeBell.ctx || (chimeBell.ctx = new Ctx());
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const t = ctx.currentTime;
+    [[880, 0.16], [1320, 0.07], [1760, 0.03]].forEach(([freq, gain]) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.value = freq;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(gain, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t); osc.stop(t + 2.5);
+    });
+  } catch { /* audio unavailable: timer still flips phase */ }
+}
+
+function initVirtualCafe() {
+  const openBtn = document.getElementById('virtual-cafe-open');
+  const exitBtn = document.getElementById('virtual-cafe-exit');
+  const phaseEl = document.getElementById('pomodoro-phase');
+  const timeEl = document.getElementById('pomodoro-time');
+  const barEl = document.getElementById('pomodoro-progress-bar');
+  const toggleBtn = document.getElementById('pomodoro-toggle');
+  const resetBtn = document.getElementById('pomodoro-reset');
+  const sessionsEl = document.getElementById('pomodoro-sessions');
+  const presetBtns = [...document.querySelectorAll('.pomodoro-presets [data-preset]')];
+  if (!openBtn || !exitBtn || !timeEl) return;
+
+  let state;
+  try { state = pomodoroFromStorage(localStorage.getItem('lucknow-pov-pomodoro')); }
+  catch { state = createPomodoroState(); }
+  // Restore correctly after refresh/sleep: cross elapsed boundaries.
+  state = advancePomodoro(state, Date.now()).state;
+
+  const save = () => {
+    try { localStorage.setItem('lucknow-pov-pomodoro', JSON.stringify(state)); } catch { /* private mode */ }
+  };
+
+  function render() {
+    const now = Date.now();
+    const advanced = advancePomodoro(state, now);
+    if (advanced.transitions > 0) {
+      state = advanced.state;
+      save();
+      chimeBell();
+    }
+    const remaining = pomodoroRemainingMs(state, now);
+    const total = pomodoroPhaseMs(state);
+    phaseEl.textContent = state.phase === 'break' ? 'Break' : 'Focus';
+    timeEl.textContent = formatPomodoroClock(remaining);
+    timeEl.setAttribute('aria-label',
+      `${state.phase === 'break' ? 'Break' : 'Focus'} time remaining ${formatPomodoroClock(remaining)}`);
+    barEl.style.width = `${Math.min(100, Math.max(0, (1 - remaining / total) * 100))}%`;
+    toggleBtn.textContent = state.running ? 'Pause' : 'Start';
+    toggleBtn.setAttribute('aria-pressed', String(state.running));
+    toggleBtn.setAttribute('aria-label',
+      state.running ? 'Pause pomodoro timer' : 'Start pomodoro timer');
+    sessionsEl.textContent = `Session ${state.sessions + 1} · ${state.sessions} done`;
+    presetBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === state.preset)));
+    if (document.body.classList.contains('virtual-cafe')) {
+      document.title = `${formatPomodoroClock(remaining)} ${state.phase === 'break' ? 'Break' : 'Focus'} · Virtual Cafe`;
+    }
+  }
+
+  setInterval(render, 250);
+  render();
+
+  toggleBtn.addEventListener('click', () => {
+    const now = Date.now();
+    state = advancePomodoro(state, now).state;
+    if (state.running) {
+      state = { ...state, running: false, remainingMs: pomodoroRemainingMs(state, now), endsAt: null };
+    } else {
+      const remaining = pomodoroRemainingMs(state, now);
+      state = { ...state, running: true, endsAt: now + remaining, remainingMs: remaining };
+    }
+    save(); render();
+  });
+  resetBtn.addEventListener('click', () => {
+    state = { ...createPomodoroState(state.preset), sessions: state.sessions };
+    save(); render();
+  });
+  presetBtns.forEach((btn) => btn.addEventListener('click', () => {
+    state = { ...createPomodoroState(btn.dataset.preset), sessions: state.sessions };
+    save(); render();
+  }));
+
+  const baseTitle = document.title;
+  function setVirtual(on, { fullscreen = false } = {}) {
+    document.body.classList.toggle('virtual-cafe', on);
+    try { localStorage.setItem('lucknow-pov-virtual-cafe', on ? '1' : '0'); } catch { /* private mode */ }
+    if (on) {
+      // Player below: expand if shrunk so controls are in reach.
+      const player = document.getElementById('cafe-player');
+      if (player && player.classList.contains('shrunk')) {
+        document.getElementById('player-shrink')?.click();
+      }
+      if (fullscreen && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      exitBtn.focus({ preventScroll: true });
+    } else {
+      document.title = baseTitle;
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      openBtn.focus({ preventScroll: true });
+    }
+    render();
+  }
+  openBtn.addEventListener('click', () => setVirtual(true, { fullscreen: true }));
+  exitBtn.addEventListener('click', () => setVirtual(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.classList.contains('virtual-cafe')
+        && !document.fullscreenElement) setVirtual(false);
+  });
+  // Exiting fullscreen (Esc/F11) keeps Virtual Cafe mode; Esc again exits.
+  // Restore mode after refresh (fullscreen needs a gesture, so overlay only).
+  try {
+    if (localStorage.getItem('lucknow-pov-virtual-cafe') === '1') setVirtual(true);
+  } catch { /* private mode */ }
+}
+
+
 function init() {
   const els = {
     search: document.getElementById('search'),
@@ -1099,6 +1300,7 @@ function init() {
   initCafePlayer();
   initMoodToggle();
   initAmbienceToggle();
+  initVirtualCafe();
   // Pause the header cafe-life animations while it is off-screen.
   const scene = document.getElementById('cafe-scene');
   if (scene && 'IntersectionObserver' in window) {

@@ -260,6 +260,15 @@ the heavy GIF versions are deliberately not in the repo. Animations pause
 off-screen (IntersectionObserver) and are fully static under
 `prefers-reduced-motion`.
 
+**Virtual Cafe** (☕ button in the header): the current mood's animated
+scene covers the whole window (seated POV), directory hidden, music
+player below, pomodoro timer on top — 25/5 default, 15/3 and 50/10
+presets, start/pause/reset, session count, generated bell chime at
+phase end (respects sound-off). Timer is timestamp-based (correct
+after hidden tab/refresh) and mode + timer persist in localStorage.
+Exit button or Esc returns; fullscreen is requested when available
+and exiting it keeps the mode. Mood switching works inside.
+
 A minimalist fixed-bottom music player plays a real cafe playlist:
 play/pause, prev/next, track name, volume, progress. Browsers block
 autoplay with sound, so it starts on the play tap and nothing

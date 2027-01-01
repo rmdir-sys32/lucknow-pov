@@ -390,9 +390,15 @@
     --paper-edge: #8a6d3b; --paper-shadow: 0 18px 35px rgb(0 0 0 / .45);
     --airmail-a: #c9a24b; --airmail-b: #2e6b52; --stamp: #c9a24b; --stamp-dark: #9a7a2e;
   }
+  /* Outer top edge matches the inner image arch: figure is inset
+     .7rem with a 10rem top radius, so the card top radius is the
+     same curve offset by the inset (concentric, no square corner
+     poking past the arch, no double-curve gap). */
   .place-card { background: var(--paper); color: var(--paper-ink);
-    border: 1px solid var(--paper-edge); border-radius: 2px;
+    border: 1px solid var(--paper-edge);
+    border-radius: calc(10rem + .7rem) calc(10rem + .7rem) 2px 2px;
     box-shadow: var(--paper-shadow); }
+  .place-card-figure { overflow: hidden; }
   .place-card:hover { transform: translateY(-2px); }
   .place-card { transition: transform 180ms ease-out, box-shadow 180ms ease-out; }
   .luxury-panel { border-radius: 2px; box-shadow: var(--paper-shadow);
@@ -473,6 +479,57 @@
     pointer-events: none; transition: opacity 300ms ease; }
   .sound-hint.hidden { opacity: 0; }
   main h2 { letter-spacing: .01em; }
+
+  /* --- Virtual Cafe: whole-window seated scene, pomodoro on top,
+     player below. In-world paper/plaque family, mood tokens. --- */
+  .virtual-cafe-ui { display: none; }
+  body.virtual-cafe { overflow: hidden; }
+  body.virtual-cafe main, body.virtual-cafe .scroll-cue,
+  body.virtual-cafe .tile-strip, body.virtual-cafe .cafe-sign,
+  body.virtual-cafe #add-open, body.virtual-cafe #virtual-cafe-open { display: none !important; }
+  body.virtual-cafe .cafe-header { position: fixed; inset: 0; z-index: 30;
+    height: 100svh; min-height: 100svh; border-bottom: 0; }
+  body.virtual-cafe .virtual-cafe-ui { display: flex; }
+  body.virtual-cafe .cafe-player { z-index: 40; }
+  body.virtual-cafe .sound-hint { z-index: 45; }
+  .pomodoro { position: absolute; top: calc(.9rem + env(safe-area-inset-top));
+    left: 50%; transform: translateX(-50%); z-index: 20;
+    flex-direction: column; align-items: center; gap: .3rem;
+    background: rgb(43 26 18 / .58); color: #f7ead2;
+    -webkit-backdrop-filter: blur(14px) saturate(1.35);
+    backdrop-filter: blur(14px) saturate(1.35);
+    border: 1.5px solid rgb(232 201 138 / .6); border-radius: 6px;
+    border-bottom: 3px solid var(--stamp-dark);
+    box-shadow: inset 0 0 0 2px rgb(255 250 240 / .18), 0 10px 28px rgb(0 0 0 / .4);
+    padding: .65rem 1.1rem .8rem; min-width: min(320px, calc(100vw - 7rem));
+    text-align: center; }
+  [data-mood="italian"] .pomodoro { background: rgb(18 58 107 / .58); color: #fff; border-color: rgb(242 201 76 / .65); }
+  [data-mood="parisian"] .pomodoro { background: rgb(28 28 30 / .6); color: #fff; border-color: rgb(182 58 46 / .7); }
+  [data-mood="emerald"] .pomodoro { background: rgb(14 59 46 / .58); color: #f7f3e8; border-color: rgb(201 162 39 / .65); }
+  .pomodoro-phase { font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+  .pomodoro-time { font-family: "Fraunces", Georgia, serif; font-weight: 700;
+    font-size: clamp(2.6rem, 9vw, 4rem); line-height: 1; font-variant-numeric: tabular-nums;
+    text-shadow: 2px 2px 0 rgb(0 0 0 / .4); }
+  .pomodoro-progress { width: 100%; height: 4px; border-radius: 9999px;
+    background: rgb(247 234 210 / .25); overflow: hidden; }
+  .pomodoro-progress i { display: block; height: 100%; width: 0; background: #e9b44c;
+    transition: width .3s linear; }
+  .pomodoro .btn { min-height: 44px; color: inherit; }
+  .pomodoro-presets .btn { min-height: 44px; padding-inline: .6rem;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px;
+    font-weight: 700; letter-spacing: .08em; border: 1px solid rgb(247 234 210 / .45);
+    border-radius: 3px; background: rgb(255 250 240 / .1); }
+  .pomodoro-presets .btn[aria-pressed="true"] { background: var(--stamp); color: #fff7e8;
+    border-color: var(--stamp-dark); }
+  .pomodoro-sessions { font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+  #virtual-cafe-exit { position: absolute; z-index: 21;
+    top: calc(.9rem + env(safe-area-inset-top));
+    right: calc(.9rem + env(safe-area-inset-right)); }
+  .pomodoro .btn:focus-visible, #virtual-cafe-exit:focus-visible,
+  #virtual-cafe-open:focus-visible { outline: 3px solid var(--color-secondary); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .pomodoro-progress i { transition: none; } }
 </style>
 </head>
 <body class="bg-base-200 min-h-screen">
@@ -496,9 +553,33 @@
         <div class="text-[11px] sm:text-xs tracking-wide text-[#5b4632]">Lucknow places worth visiting — eating spots first</div>
       </div>
     </div>
-    <button id="add-open" class="btn plaque-btn shrink-0 mt-2" type="button">+ Add place</button>
+    <div class="flex flex-col sm:flex-row gap-2 shrink-0 mt-2">
+      <button id="virtual-cafe-open" class="btn plaque-btn" type="button"
+              aria-label="Enter Virtual Cafe: full-window cafe with pomodoro timer">☕ Virtual Cafe</button>
+      <button id="add-open" class="btn plaque-btn" type="button">+ Add place</button>
+    </div>
   </div>
   <div class="scroll-cue" aria-hidden="true">scroll · enter ↓</div>
+  <!-- Virtual Cafe: pomodoro on top, exit corner, player below. -->
+  <div id="pomodoro" class="pomodoro virtual-cafe-ui" role="region" aria-label="Pomodoro timer">
+    <div id="pomodoro-phase" class="pomodoro-phase">Focus</div>
+    <div id="pomodoro-time" class="pomodoro-time" role="timer" aria-label="Time remaining">25:00</div>
+    <div class="pomodoro-progress" aria-hidden="true"><i id="pomodoro-progress-bar"></i></div>
+    <div class="flex items-center gap-2">
+      <button id="pomodoro-toggle" class="btn btn-secondary btn-sm" type="button"
+              aria-label="Start pomodoro timer" aria-pressed="false">Start</button>
+      <button id="pomodoro-reset" class="btn btn-ghost btn-sm" type="button"
+              aria-label="Reset pomodoro timer">Reset</button>
+    </div>
+    <div class="pomodoro-presets flex items-center gap-1.5" role="group" aria-label="Pomodoro preset">
+      <button class="btn btn-ghost btn-xs" type="button" data-preset="15/3" aria-pressed="false">15/3</button>
+      <button class="btn btn-ghost btn-xs" type="button" data-preset="25/5" aria-pressed="true">25/5</button>
+      <button class="btn btn-ghost btn-xs" type="button" data-preset="50/10" aria-pressed="false">50/10</button>
+    </div>
+    <div id="pomodoro-sessions" class="pomodoro-sessions">Session 1 · 0 done</div>
+  </div>
+  <button id="virtual-cafe-exit" class="btn plaque-btn virtual-cafe-ui" type="button"
+          aria-label="Exit Virtual Cafe">✕ Exit</button>
   <div class="tile-strip" aria-hidden="true"></div>
 </header>
 
