@@ -626,7 +626,7 @@ function cardHtml(place, { visited = false, selected = false, showEdit = true } 
          referrerpolicy="no-referrer" onerror="this.remove()">`
     : '';
   // Note/address always render (empty keeps the fixed-height slot) so
-  // every mug card is the same size; address truncates to 2 lines with
+  // every card is the same size; address truncates to 2 lines with
   // the full text in the tooltip and behind Open in Maps.
   const note = `<p class="card-note text-[13px]">${escapeHtml(place.note || '')}</p>`;
   const address = `<p class="card-address text-xs opacity-60" title="${escapeHtml(place.address || '')}">${escapeHtml(place.address || '')}</p>`;
