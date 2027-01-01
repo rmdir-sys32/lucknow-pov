@@ -1,0 +1,8 @@
+# Superseded per-mood video routes + chunks (consolidated into
+# api/video.js + lib/video-data/ for the Hobby 12-function cap).
+# Kept in git history; excluded from deployments.
+api/video-lakeside.js
+api/video-parisian.js
+api/video-emerald.js
+api/video-*-data-*.js
+tests

@@ -24,15 +24,15 @@
     },
     {
       "source": "/assets/lakeside-header.mp4",
-      "destination": "/api/video-lakeside"
+      "destination": "/api/video?mood=lakeside"
     },
     {
       "source": "/assets/parisian-header.mp4",
-      "destination": "/api/video-parisian"
+      "destination": "/api/video?mood=parisian"
     },
     {
       "source": "/assets/emerald-header.mp4",
-      "destination": "/api/video-emerald"
+      "destination": "/api/video?mood=emerald"
     },
     {
       "source": "/assets/music/emerald-evening.mp3",
