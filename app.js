@@ -674,7 +674,7 @@ function escapeHtml(value) {
 
 const PIN_SVG = `<i class="ph ph-map-pin text-4xl opacity-30" aria-hidden="true"></i>`;
 
-function cardHtml(place, { visited = false, selected = false } = {}) {
+export function cardHtml(place, { visited = false, selected = false } = {}) {
   const image = place.image_url
     ? `<img src="${escapeHtml(place.image_url)}" alt="${escapeHtml(place.name)}"
          class="absolute inset-0 h-full w-full object-cover" loading="lazy"
@@ -683,7 +683,12 @@ function cardHtml(place, { visited = false, selected = false } = {}) {
   // Handwritten personal note instead of the address (Alien). Note
   // always renders (empty keeps the fixed-height slot) so every card
   // is the same size; address stays in the tooltip + Open in Maps.
-  const note = `<p class="card-note" title="${escapeHtml(place.address || '')}">${escapeHtml(place.note || '')}</p>`;
+  const noteText = (place.note || '').trim();
+  const note = noteText
+    ? `<button class="card-note card-note-btn" type="button" data-note-place="${escapeHtml(place.id)}"
+         aria-haspopup="dialog" aria-label="Read full note for ${escapeHtml(place.name)}"
+         title="Read full note">${escapeHtml(noteText)}</button>`
+    : `<p class="card-note" aria-hidden="true"></p>`;
   const showOnMap = hasCoords(place)
     ? `<button class="card-menu-item" type="button" role="menuitem" data-show-on-map="${escapeHtml(place.id)}"><i class="ph ph-map-pin" aria-hidden="true"></i> Show on map</button>`
     : '';
@@ -1073,6 +1078,11 @@ function init() {
     deleteAlert: document.getElementById('delete-alert'),
     deleteAlertText: document.getElementById('delete-alert-text'),
     deleteConfirm: document.getElementById('delete-confirm'),
+    noteBackdrop: document.getElementById('note-backdrop'),
+    noteDialog: document.getElementById('note-dialog'),
+    noteDialogPlace: document.getElementById('note-dialog-place'),
+    noteDialogText: document.getElementById('note-dialog-text'),
+    noteDialogClose: document.getElementById('note-dialog-close'),
     deleteCancel: document.getElementById('delete-cancel'),
   };
   const addLogoPicker = createLogoPicker(
@@ -1365,6 +1375,70 @@ function init() {
     activeCategory = button.dataset.category;
     render({ fitMap: true });
   });
+  // Handwritten note expand (Alien): hover (desktop, slight delay) or
+  // click/tap brings the full note to the front in a paper dialog so
+  // the whole content is readable. Hover-opened dialogs close when the
+  // pointer leaves; click pins it until outside click / Esc / close.
+  let noteTrigger = null;
+  let notePinned = false;
+  let noteHoverTimer = null;
+  const closeNoteDialog = ({ returnFocus = false } = {}) => {
+    clearTimeout(noteHoverTimer);
+    if (els.noteDialog.classList.contains('hidden')) return;
+    els.noteDialog.classList.add('hidden');
+    els.noteBackdrop.classList.add('hidden');
+    notePinned = false;
+    if (returnFocus) noteTrigger?.focus();
+    noteTrigger = null;
+  };
+  const openNoteDialog = (place, trigger, { pinned = false } = {}) => {
+    clearTimeout(noteHoverTimer);
+    noteTrigger = trigger;
+    notePinned = pinned;
+    els.noteDialogPlace.textContent = place.name || 'Place';
+    els.noteDialogText.textContent = (place.note || '').trim();
+    els.noteBackdrop.classList.remove('hidden');
+    els.noteDialog.classList.remove('hidden');
+    els.noteDialogText.scrollTop = 0;
+    if (pinned) els.noteDialogClose.focus();
+  };
+  const scheduleNoteClose = () => {
+    if (notePinned) return;
+    clearTimeout(noteHoverTimer);
+    noteHoverTimer = setTimeout(() => closeNoteDialog(), 250);
+  };
+  const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  for (const container of [els.cards, els.luxuryCards]) {
+    container.addEventListener('pointerover', (event) => {
+      if (!canHover()) return;
+      const btn = event.target.closest('[data-note-place]');
+      if (!btn || btn === noteTrigger) return;
+      const place = places.find((p) => p.id === btn.dataset.notePlace);
+      if (!place) return;
+      clearTimeout(noteHoverTimer);
+      noteHoverTimer = setTimeout(() => openNoteDialog(place, btn), 350);
+    });
+    container.addEventListener('pointerout', (event) => {
+      if (!canHover()) return;
+      if (event.target.closest('[data-note-place]')) scheduleNoteClose();
+    });
+  }
+  els.noteDialog.addEventListener('pointerenter', () => clearTimeout(noteHoverTimer));
+  els.noteDialog.addEventListener('pointerleave', scheduleNoteClose);
+  els.noteDialogClose.addEventListener('click', () => closeNoteDialog({ returnFocus: true }));
+  els.noteBackdrop.addEventListener('click', () => closeNoteDialog({ returnFocus: true }));
+  document.addEventListener('click', (event) => {
+    if (els.noteDialog.classList.contains('hidden')) return;
+    if (!event.target.closest('#note-dialog, [data-note-place]')) {
+      closeNoteDialog({ returnFocus: notePinned });
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !els.noteDialog.classList.contains('hidden')) {
+      closeNoteDialog({ returnFocus: true });
+    }
+  });
+
   // Card 3-dot menus: one open at a time, close on outside click,
   // Esc, or choosing an item. Items stay native links/buttons so
   // keyboard focus + Enter/Space work without extra handling.
@@ -1404,6 +1478,8 @@ function init() {
     if (!card) return;
     const place = places.find((p) => p.id === card.dataset.placeId);
     if (!place) return;
+    const noteBtn = event.target.closest('[data-note-place]');
+    if (noteBtn) return openNoteDialog(place, noteBtn, { pinned: true });
     if (event.target.closest('[data-delete-place]')) {
       deletingPlace = place;
       els.deleteName.textContent = place.name;
