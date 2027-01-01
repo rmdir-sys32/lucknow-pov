@@ -316,5 +316,6 @@ node scripts/dev-server.mjs        # http://localhost:3000
 ```
 
 Deploy: Vercel project `lucknowpov` (production
-https://lucknowpov.vercel.app), env `MICRO_PROJECTS_DATABASE_URL` set for
-production + preview in Vercel project settings.
+https://lucknowpov.vercel.app) is Git-connected to this repo — pushes to
+`main` auto-deploy to production. Env `MICRO_PROJECTS_DATABASE_URL` set
+for production + preview in Vercel project settings.
