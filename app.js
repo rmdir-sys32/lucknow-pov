@@ -203,6 +203,49 @@ function initCafePlayer() {
   });
 }
 
+/** Header moods: each swaps the header scene + whole-site theme. */
+export const MOODS = [
+  { id: 'indian', label: 'Indian', hero: '/assets/hero-video-poster.webp', heroSm: '/assets/hero-video-poster-sm.webp' },
+  { id: 'italian', label: 'Italian', hero: '/assets/hero-italian.webp', heroSm: '/assets/hero-italian-sm.webp' },
+  { id: 'emerald', label: 'Emerald', hero: '/assets/hero-emerald.webp', heroSm: '/assets/hero-emerald-sm.webp' },
+];
+
+export function nextMood(currentId) {
+  const i = MOODS.findIndex((m) => m.id === currentId);
+  return MOODS[(i + 1) % MOODS.length];
+}
+
+function initMoodToggle() {
+  const button = document.getElementById('mood-toggle');
+  const label = document.getElementById('mood-label');
+  const hero = document.getElementById('hero-bg-img');
+  const video = document.getElementById('hero-video');
+  if (!button || !hero) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function apply(mood) {
+    document.documentElement.dataset.mood = mood.id;
+    label.textContent = mood.label;
+    button.setAttribute('aria-label', `Header mood: ${mood.label}. Change mood`);
+    hero.style.opacity = '0';
+    const swap = () => {
+      hero.src = mood.hero;
+      hero.srcset = `${mood.heroSm} 900w, ${mood.hero} 1600w`;
+      hero.style.opacity = '1';
+    };
+    if (reduced) swap(); else setTimeout(swap, 180);
+    if (video) {
+      if (mood.id === 'indian' && !reduced) video.play().catch(() => {});
+      else video.pause();
+    }
+    try { localStorage.setItem('lucknow-pov-mood', mood.id); } catch { /* private mode */ }
+  }
+
+  const saved = document.documentElement.dataset.mood || 'indian';
+  apply(MOODS.find((m) => m.id === saved) || MOODS[0]);
+  button.addEventListener('click', () => apply(nextMood(document.documentElement.dataset.mood)));
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -823,6 +866,7 @@ function init() {
   els.mapToggle.addEventListener('click', () => setMapVisible(!mapVisible, { fit: true }));
   applyMapVisibility();
   initCafePlayer();
+  initMoodToggle();
   // Pause the header cafe-life animations while it is off-screen.
   const scene = document.getElementById('cafe-scene');
   if (scene && 'IntersectionObserver' in window) {

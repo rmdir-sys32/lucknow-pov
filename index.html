@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<script>try{document.documentElement.dataset.mood=localStorage.getItem('lucknow-pov-mood')||'indian'}catch(e){document.documentElement.dataset.mood='indian'}</script>
 <title>Lucknow POV — Lucknow places worth visiting</title>
 <meta name="description" content="Lucknow POV: a personal directory of places to visit in Lucknow, mainly uncommon eating spots, saved from Google Maps links with notes and categories.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -51,6 +52,22 @@
     --border: 1px;
     --depth: 1;
     --noise: 0;
+  }
+  /* Header moods: whole-site daisyUI token swaps. Default (indian) is
+     the luxury-cafe theme above. */
+  [data-mood="italian"] {
+    --color-base-100: #ffffff; --color-base-200: #eef4fb; --color-base-300: #c9dcf2;
+    --color-base-content: #123a6b; --color-primary: #1756a9; --color-primary-content: #ffffff;
+    --color-secondary: #f2c94c; --color-secondary-content: #123a6b;
+    --color-accent: #1756a9; --color-accent-content: #ffffff;
+    --color-neutral: #123a6b; --color-neutral-content: #ffffff;
+  }
+  [data-mood="emerald"] {
+    --color-base-100: #f7f3e8; --color-base-200: #e9e4d2; --color-base-300: #cfc39f;
+    --color-base-content: #0e3b2e; --color-primary: #0e5c46; --color-primary-content: #f7f3e8;
+    --color-secondary: #c9a227; --color-secondary-content: #0e3b2e;
+    --color-accent: #0e5c46; --color-accent-content: #f7f3e8;
+    --color-neutral: #0e3b2e; --color-neutral-content: #f7f3e8;
   }
   body { font-family: "Inter", ui-sans-system, system-ui, sans-serif; }
   .font-display { font-family: "Fraunces", Georgia, serif; }
@@ -245,6 +262,27 @@
   .scene-cup { bottom: 3%; left: 16%; height: 21%; z-index: 5; }
   .scene-steam { position: absolute; bottom: 20%; left: calc(16% + 26px); z-index: 6; }
   .cafe-scene.scene-paused *, .cafe-scene.scene-paused { animation-play-state: paused !important; }
+  .hero-video { position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: center 42%; display: none; }
+  [data-mood="indian"] .hero-video { display: block; }
+  [data-mood="indian"] .hero-bg { display: none; }
+  /* Indian mood scene (video) already has cat/plants/lamps/steam. */
+  [data-mood="indian"] .cafe-scene .layer, [data-mood="indian"] .scene-steam { display: none; }
+  /* Italian/emerald heroes already include cat + cup. */
+  [data-mood="italian"] .scene-cat, [data-mood="italian"] .scene-cup,
+  [data-mood="italian"] .scene-steam, [data-mood="emerald"] .scene-cat,
+  [data-mood="emerald"] .scene-cup, [data-mood="emerald"] .scene-steam { display: none; }
+  .hero-bg { transition: opacity .45s ease; }
+  [data-mood="italian"] .cafe-sign { border-color: #1756a9; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #f2c94c; }
+  [data-mood="italian"] .sign-name { color: #1756a9; }
+  [data-mood="emerald"] .cafe-sign { border-color: #c9a227; box-shadow: inset 0 0 0 3px #f7f3e8, inset 0 0 0 5px #0e5c46; }
+  [data-mood="emerald"] .sign-name { color: #0e5c46; }
+  [data-mood="italian"] .cafe-player { background: #123a6b; color: #fff; border-color: #f2c94c; }
+  [data-mood="emerald"] .cafe-player { background: #0e3b2e; color: #f7f3e8; border-color: #c9a227; }
+  [data-mood="italian"] .tile-strip { background-color: #eef4fb; border-top-color: #1756a9; }
+  [data-mood="emerald"] .tile-strip { background-color: #e9e4d2; border-top-color: #0e5c46; }
+  @media (prefers-reduced-motion: reduce) { .hero-video { display: none !important; }
+    [data-mood="indian"] .hero-bg { display: block; } }
   @media (max-width: 760px) {
     .cafe-scene { height: 248px; }
     .cafe-scene .hero-bg { object-position: 63% 42%; }
@@ -267,9 +305,13 @@
 <body class="bg-base-200 min-h-screen">
 
 <header class="cafe-header cafe-scene" id="cafe-scene">
-  <img class="hero-bg" src="/assets/hero.webp"
-       srcset="/assets/hero-sm.webp 1024w, /assets/hero.webp 1920w"
-       sizes="100vw" alt="" fetchpriority="high">
+  <video class="hero-video" id="hero-video" autoplay muted loop playsinline
+         poster="/assets/hero-video-poster.webp" aria-hidden="true">
+    <source src="/assets/cafe-header.mp4" type="video/mp4">
+  </video>
+  <img class="hero-bg" id="hero-bg-img" src="/assets/hero-video-poster.webp"
+       srcset="/assets/hero-video-poster-sm.webp 900w, /assets/hero-video-poster.webp 1600w"
+       sizes="100vw" alt="">
   <img class="layer scene-lamp" style="left:7%" src="/assets/lamp.webp" alt="">
   <img class="layer scene-lamp" style="right:9%;animation-delay:-2.7s" src="/assets/lamp.webp" alt="">
   <img class="layer scene-string" src="/assets/string-lights.webp" alt="">
@@ -370,6 +412,10 @@
 <!-- Minimalist cafe music player: generated WebAudio loop, tap to play
      (browsers block autoplay with sound). -->
 <div id="cafe-player" class="cafe-player" role="region" aria-label="Cafe music player">
+  <button id="mood-toggle" class="btn btn-ghost btn-xs rounded-full whitespace-nowrap" type="button"
+          aria-label="Change header mood">
+    <span aria-hidden="true">🎨</span><span id="mood-label" class="hidden sm:inline">Indian</span>
+  </button>
   <button id="player-prev" class="btn btn-ghost btn-xs btn-circle" aria-label="Previous track">⏮</button>
   <button id="player-toggle" class="btn btn-secondary btn-circle btn-sm" type="button"
           aria-label="Play cafe music" aria-pressed="false">

@@ -23,3 +23,12 @@ test('volume clamps to 0..1 with a sane default', () => {
   assert.equal(clampVolume(-1), 0);
   assert.equal(clampVolume('loud'), 0.55);
 });
+
+import { MOODS, nextMood } from '../app.js';
+test('moods cycle indian -> italian -> emerald -> indian', () => {
+  assert.deepEqual(MOODS.map((m) => m.id), ['indian', 'italian', 'emerald']);
+  assert.equal(nextMood('indian').id, 'italian');
+  assert.equal(nextMood('italian').id, 'emerald');
+  assert.equal(nextMood('emerald').id, 'indian');
+  assert.equal(nextMood('bogus').id, 'indian');
+});

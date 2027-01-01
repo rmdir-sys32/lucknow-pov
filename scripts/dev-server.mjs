@@ -8,6 +8,7 @@ import { extname, join, normalize } from 'node:path';
 import handler from '../api/places.js';
 import imageHandler from '../api/image.js';
 import assetsHandler from '../api/assets.js';
+import videoHandler from '../api/video.js';
 import musicCasa from '../api/music-casa-bossa-nova.js';
 import musicBackbay from '../api/music-backbay-lounge.js';
 import musicBossa from '../api/music-bossa-antigua.js';
@@ -43,6 +44,7 @@ createServer(async (req, res) => {
       return res;
     };
     res.send = (payload) => { res.end(payload); return res; };
+    if (url.pathname === '/assets/cafe-header.mp4') return videoHandler(req, res);
     if (MUSIC_ROUTES[url.pathname]) return MUSIC_ROUTES[url.pathname](req, res);
     if (url.pathname.startsWith('/assets/')) {
       req.url = `/api/assets?name=${encodeURIComponent(url.pathname.slice('/assets/'.length))}`;

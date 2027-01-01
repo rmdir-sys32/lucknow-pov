@@ -222,7 +222,17 @@ sway in the foreground corners, background drifts slowly. Design
 direction: Indian + Mediterranean — jaali, jharokha arches, brass,
 terracotta tile strip under the header, cream/sandstone. A generated
 GIF scene may replace the layered header later; structure is
-background layer + title sign + Add place button, easy to swap. Animations pause
+background layer + title sign + Add place button, easy to swap.
+
+**Header moods** (🎨 button in the player pill, persisted in
+`localStorage`): Indian-Mediterranean (default; header is an 8s silent
+looping MP4 scene — cat, steam, counter, lamps — with poster fallback
+and poster-only under `prefers-reduced-motion`; decor layers hidden so
+nothing double-renders), Italian blue/white (cobalt/white/lemon, Amalfi
+hero), and Emerald (deep emerald/gold/cream hero). Each mood swaps the
+header scene and the whole-site daisyUI tokens. Video ships via
+`api/video.js` (base64 route; regenerate `node scripts/build-video.mjs`);
+the heavy GIF versions are deliberately not in the repo. Animations pause
 off-screen (IntersectionObserver) and are fully static under
 `prefers-reduced-motion`.
 
