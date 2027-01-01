@@ -174,6 +174,21 @@ export function nextTrackIndex(current, delta, total = CAFE_TRACKS.length) {
   return (((current + delta) % total) + total) % total;
 }
 
+/** Media Session metadata so OS/browser media controls (visible while
+ *  in other tabs/apps) show the cafe track. Pure for tests. */
+export function mediaSessionMetadata(track, origin = '') {
+  return {
+    title: track.title,
+    artist: track.artist,
+    album: 'Lucknow POV — Virtual Cafe',
+    artwork: [{
+      src: `${origin}/assets/hero-video-poster.webp`,
+      sizes: '1920x823',
+      type: 'image/webp',
+    }],
+  };
+}
+
 function initCafePlayer() {
   const player = document.getElementById('cafe-player');
   if (!player) return;
@@ -194,7 +209,6 @@ function initCafePlayer() {
   let started = false;
   let waiting = false; // autoplay blocked, armed for first interaction
   let fadeTimer = null;
-  let wasPlayingBeforeHide = false;
   const targetVolume = () => clampVolume(volume.value / 100) * 0.8;
   audio.volume = 0;
 
@@ -223,6 +237,12 @@ function initCafePlayer() {
     audio.src = `/assets/music/${track.file}`;
     label.textContent = track.title;
     progressBar.style.width = '0%';
+    if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata(
+          mediaSessionMetadata(track, window.location.origin));
+      } catch { /* media controls still work without metadata */ }
+    }
   }
 
   function reflect() {
@@ -239,6 +259,11 @@ function initCafePlayer() {
       : waiting
         ? 'tap anywhere for cafe sound'
         : started ? 'paused · tap play' : 'cafe playlist · tap play';
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+      } catch { /* unsupported */ }
+    }
   }
 
   function startAmbienceIfOn() {
@@ -279,21 +304,51 @@ function initCafePlayer() {
     armEvents.forEach((e) => window.removeEventListener(e, onFirstInteraction));
   }
 
-  toggle.addEventListener('click', async () => {
-    if (audio.paused) {
-      setSoundPref(true);
-      waiting = false; disarm();
-      await tryPlay();
-    } else {
-      setSoundPref(false); // explicit pause: no autoplay next visits
-      waiting = false; disarm();
-      fadeTo(0, 400);
-      setTimeout(() => audio.pause(), 420);
-    }
+  async function playExplicit() {
+    setSoundPref(true);
+    waiting = false; disarm();
+    await tryPlay({ fade: audio.volume === 0 });
     reflect();
-  });
-  prev.addEventListener('click', () => { setSoundPref(true); load(nextTrackIndex(index, -1)); tryPlay({ fade: false }); });
-  next.addEventListener('click', () => { setSoundPref(true); load(nextTrackIndex(index, 1)); tryPlay({ fade: false }); });
+  }
+  function pauseExplicit() {
+    setSoundPref(false); // explicit pause: no autoplay next visits
+    waiting = false; disarm();
+    fadeTo(0, 400);
+    setTimeout(() => { audio.pause(); reflect(); }, 420);
+    reflect();
+  }
+  const stepTrack = (delta) => {
+    setSoundPref(true);
+    load(nextTrackIndex(index, delta));
+    tryPlay({ fade: false });
+  };
+  toggle.addEventListener('click', () => (audio.paused ? playExplicit() : pauseExplicit()));
+  prev.addEventListener('click', () => stepTrack(-1));
+  next.addEventListener('click', () => stepTrack(1));
+  // OS/browser media controls while visiting other tabs/apps.
+  if ('mediaSession' in navigator) {
+    const handlers = {
+      play: playExplicit,
+      pause: pauseExplicit,
+      stop: pauseExplicit,
+      previoustrack: () => stepTrack(-1),
+      nexttrack: () => stepTrack(1),
+      seekbackward: (d) => { audio.currentTime = Math.max(0, audio.currentTime - (d.seekOffset || 10)); },
+      seekforward: (d) => {
+        if (audio.duration) audio.currentTime = Math.min(audio.duration, audio.currentTime + (d.seekOffset || 10));
+      },
+      seekto: (d) => {
+        if (Number.isFinite(d.seekTime)) {
+          if (d.fastSeek && audio.fastSeek) audio.fastSeek(d.seekTime);
+          else audio.currentTime = d.seekTime;
+        }
+      },
+    };
+    for (const [action, handler] of Object.entries(handlers)) {
+      try { navigator.mediaSession.setActionHandler(action, handler); }
+      catch { /* action unsupported in this browser */ }
+    }
+  }
   audio.addEventListener('ended', () => { load(nextTrackIndex(index, 1)); tryPlay({ fade: false }); });
   audio.addEventListener('play', reflect);
   audio.addEventListener('pause', reflect);
@@ -311,6 +366,16 @@ function initCafePlayer() {
     if (timeLabel) {
       timeLabel.textContent =
         `${formatTrackTime(audio.currentTime)} / ${formatTrackTime(audio.duration)}`;
+    }
+    if ('mediaSession' in navigator && navigator.mediaSession.setPositionState
+        && Number.isFinite(audio.duration) && audio.duration > 0) {
+      try {
+        navigator.mediaSession.setPositionState({
+          duration: audio.duration,
+          playbackRate: audio.playbackRate || 1,
+          position: Math.min(audio.currentTime, audio.duration),
+        });
+      } catch { /* unsupported */ }
     }
   }
   function seekToRatio(ratio) {
@@ -360,15 +425,9 @@ function initCafePlayer() {
     if (savedVol !== null) volume.value = savedVol;
   } catch { /* private mode */ }
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      wasPlayingBeforeHide = !audio.paused;
-      if (wasPlayingBeforeHide) audio.pause();
-    } else if (wasPlayingBeforeHide && soundOn()) {
-      audio.volume = 0;
-      audio.play().then(() => fadeTo(targetVolume(), 900)).catch(() => {});
-    }
-  });
+  // Background playback: music keeps playing when the tab is hidden
+  // or the user visits another website in another tab/window. Only
+  // header videos pause when hidden (battery), never the audio.
 
   // Shrink: collapse the translucent pill into a round button docked
   // bottom-right; tap it to expand back. State persists.
@@ -443,6 +502,7 @@ function initMoodToggle() {
     document.documentElement.dataset.mood = mood.id;
     label.textContent = mood.label;
     button.setAttribute('aria-label', `Header mood: ${mood.label}. Change mood`);
+    button.title = `Mood: ${mood.label} — tap to change`;
     hero.style.opacity = '0';
     const swap = () => {
       hero.src = mood.hero;
@@ -514,11 +574,7 @@ function setAmbience(mood) {
     ambience.audio.loop = true;
     ambience.audio.preload = 'none';
     ambience.audio.volume = 0;
-    document.addEventListener('visibilitychange', () => {
-      if (!ambience.on) return;
-      if (document.hidden) ambience.audio.pause();
-      else ambience.audio.play().catch(() => {});
-    });
+    // Ambience also keeps playing in background tabs, like the music.
   }
   if (button) button.setAttribute('aria-pressed', String(ambience.on));
   if (!ambience.on) { ambienceFadeTo(0, 700, () => ambience.audio.pause()); return; }
@@ -568,7 +624,7 @@ function cardHtml(place, { visited = false, selected = false } = {}) {
   const address = place.address
     ? `<p class="text-xs opacity-60">${escapeHtml(place.address)}</p>` : '';
   const showOnMap = hasCoords(place)
-    ? `<button class="btn btn-ghost btn-sm" type="button" data-show-on-map="${escapeHtml(place.id)}"><i class="ph ph-map-pin" aria-hidden="true"></i> Show on map</button>`
+    ? `<button class="btn btn-ghost btn-sm btn-square card-icon-btn" type="button" data-show-on-map="${escapeHtml(place.id)}" title="Show on map" aria-label="Show ${escapeHtml(place.name)} on map"><i class="ph ph-map-pin" aria-hidden="true"></i></button>`
     : '';
   return `
   <article class="card place-card text-base-content overflow-hidden${selected ? ' ring-2 ring-secondary' : ''}" data-place-id="${escapeHtml(place.id)}">
@@ -584,11 +640,12 @@ function cardHtml(place, { visited = false, selected = false } = {}) {
         </span>
       </div>
       ${note}${address}
-      <div class="card-actions mt-1 items-center">
-        <a class="btn btn-neutral btn-sm" href="${escapeHtml(place.maps_url)}"
-           target="_blank" rel="noopener noreferrer"><i class="ph ph-navigation-arrow" aria-hidden="true"></i> Open in Maps</a>
+      <div class="card-actions card-icon-actions items-center">
+        <a class="btn btn-neutral btn-sm btn-square card-icon-btn" href="${escapeHtml(place.maps_url)}"
+           target="_blank" rel="noopener noreferrer" title="Open in Maps"
+           aria-label="Open ${escapeHtml(place.name)} in Google Maps"><i class="ph ph-navigation-arrow" aria-hidden="true"></i></a>
         ${showOnMap}
-        <button class="btn btn-ghost btn-sm" type="button" data-edit-place="${escapeHtml(place.id)}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</button>
+        <button class="btn btn-ghost btn-sm btn-square card-icon-btn" type="button" data-edit-place="${escapeHtml(place.id)}" title="Edit" aria-label="Edit ${escapeHtml(place.name)}"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>
       </div>
     </div>
   </article>`;
@@ -803,13 +860,28 @@ function initVirtualCafe() {
     try { localStorage.setItem('lucknow-pov-pomodoro', JSON.stringify(state)); } catch { /* private mode */ }
   };
 
+  let pendingChime = false;
   function render() {
     const now = Date.now();
     const advanced = advancePomodoro(state, now);
     if (advanced.transitions > 0) {
       state = advanced.state;
       save();
-      chimeBell();
+      if (document.hidden) {
+        // Phase ended in a background tab: chime on return, and
+        // notify only if permission was already granted (never prompt).
+        pendingChime = true;
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification('Virtual Cafe — Lucknow POV', {
+              body: state.phase === 'break' ? 'Focus done. Break time.' : 'Break over. Back to focus.',
+              tag: 'lucknow-pov-pomodoro',
+            });
+          }
+        } catch { /* notifications unavailable */ }
+      } else {
+        chimeBell();
+      }
     }
     const remaining = pomodoroRemainingMs(state, now);
     const total = pomodoroPhaseMs(state);
@@ -831,6 +903,11 @@ function initVirtualCafe() {
   }
 
   setInterval(render, 250);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    render(); // timestamp-based: crosses any elapsed phase boundary
+    if (pendingChime) { pendingChime = false; chimeBell(); }
+  });
   render();
 
   toggleBtn.addEventListener('click', () => {

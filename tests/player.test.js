@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CAFE_TRACKS, clampVolume, nextTrackIndex, seekTimeFromRatio, formatTrackTime } from '../app.js';
+import { CAFE_TRACKS, clampVolume, nextTrackIndex, seekTimeFromRatio, formatTrackTime, mediaSessionMetadata } from '../app.js';
 
 test('playlist has the three credited cafe tracks', () => {
   assert.equal(CAFE_TRACKS.length, 3);
@@ -58,4 +58,13 @@ test('seek: ratio maps to track time, clamped', () => {
   assert.equal(seekTimeFromRatio(0.5, NaN), 0);
   assert.equal(formatTrackTime(65), '1:05');
   assert.equal(formatTrackTime(0), '0:00');
+});
+
+test('media session metadata for OS/browser controls', () => {
+  const meta = mediaSessionMetadata(CAFE_TRACKS[0], 'https://lucknowpov.vercel.app');
+  assert.equal(meta.title, 'Casa Bossa Nova');
+  assert.equal(meta.artist, 'Kevin MacLeod');
+  assert.match(meta.album, /Lucknow POV/);
+  assert.equal(meta.artwork[0].src, 'https://lucknowpov.vercel.app/assets/hero-video-poster.webp');
+  assert.equal(meta.artwork[0].type, 'image/webp');
 });

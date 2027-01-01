@@ -540,16 +540,61 @@
   /* Phosphor icons in buttons: one weight, aligned with labels. */
   .btn .ph { font-size: 1.05rem; line-height: 1; flex: none; }
   .btn-circle .ph { font-size: 1.1rem; }
-  /* Smaller cards, one continuous arched top boundary: image flush
-     with card top/side edges, card + image share the same arch
-     radius, card overflow hidden, border follows the arch. No inset
-     gap, no square corner, no double curve, no cream wedge. */
+  /* Wide cards (restored width), shorter height, one continuous
+     arched top boundary: image flush with card top/side edges,
+     card + image share the same arch radius, card overflow hidden,
+     border follows the arch. No inset gap, square corner, double
+     curve, or cream wedge. Buttons icon-only, inline in one row. */
   .place-card { border-radius: 999px 999px 6px 6px; overflow: hidden; }
   .place-card-figure { margin: 0; border: 0; box-shadow: none;
-    border-radius: 999px 999px 0 0; overflow: hidden; aspect-ratio: 16 / 8; }
-  .place-card .card-body { padding: .8rem .9rem .9rem; gap: .35rem; }
-  .place-card .card-title { font-size: 1rem; }
-  .place-card .card-actions .btn { min-height: 40px; }
+    border-radius: 999px 999px 0 0; overflow: hidden; aspect-ratio: 16 / 6.5; }
+  .place-card .card-body { padding: .65rem .9rem .75rem; gap: .25rem; }
+  .place-card .card-title { font-size: 1.05rem; }
+  .place-card .card-icon-actions { flex-wrap: nowrap; gap: .35rem; margin-top: .15rem; }
+  .place-card .card-icon-btn { width: 40px; height: 40px; min-height: 40px;
+    min-width: 40px; padding: 0; }
+  .place-card .card-icon-btn .ph { font-size: 1.15rem; }
+
+  /* Player controls: one uniform translucent-plaque family in every
+     mood — brass accent, no clashing secondary red, no pale button.
+     Icon-only toggles, aligned inline, uniform 40px targets. */
+  .cafe-player { --player-accent: #e9b44c; --player-ink: #2b1a12; }
+  [data-mood="italian"] .cafe-player { --player-accent: #f2c94c; --player-ink: #123a6b; }
+  [data-mood="parisian"] .cafe-player { --player-accent: #e8c88a; --player-ink: #1c1c1e; }
+  [data-mood="emerald"] .cafe-player { --player-accent: #d8b45a; --player-ink: #0e3a2b; }
+  .cafe-player .player-icon-btn { width: 40px; height: 40px; min-height: 40px;
+    min-width: 40px; padding: 0; flex: none; border-radius: 9999px;
+    background: rgb(255 250 240 / .08); color: inherit;
+    border: 1px solid rgb(255 250 240 / .28); box-shadow: none; }
+  .cafe-player .player-icon-btn:hover { background: rgb(255 250 240 / .18); }
+  .cafe-player .player-icon-btn .ph { font-size: 1.1rem; }
+  .cafe-player .player-icon-btn[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--player-accent) 30%, transparent);
+    border-color: var(--player-accent); color: var(--player-accent); }
+  .cafe-player #player-toggle { width: 44px; height: 44px; min-height: 44px;
+    min-width: 44px; background: var(--player-accent);
+    border-color: var(--player-accent); color: var(--player-ink);
+    text-shadow: none; }
+  .cafe-player #player-toggle:hover { filter: brightness(1.08);
+    background: var(--player-accent); }
+  .cafe-player .eq-bars i, .cafe-player .player-progress i {
+    background: var(--player-accent); }
+  .cafe-player #player-volume { accent-color: var(--player-accent);
+    --range-bg: rgb(255 250 240 / .25); color: var(--player-accent); }
+  .cafe-player #player-volume::-webkit-slider-thumb {
+    background: var(--player-accent); border: 2px solid rgb(255 250 240 / .85); }
+  .cafe-player #player-volume::-moz-range-thumb {
+    background: var(--player-accent); border: 2px solid rgb(255 250 240 / .85); }
+  .cafe-player #player-volume::-webkit-slider-runnable-track {
+    background: rgb(255 250 240 / .3); }
+  .cafe-player #player-volume::-moz-range-track {
+    background: rgb(255 250 240 / .3); }
+  @media (max-width: 640px) {
+    .cafe-player { gap: .4rem; padding-inline: .4rem .55rem; }
+    .cafe-player .eq-bars { display: none; }
+    .cafe-player #player-volume { width: 3rem; }
+    .cafe-player .player-progress { width: 5rem; }
+  }
 </style>
 </head>
 <body class="bg-base-200 min-h-screen">
@@ -659,12 +704,12 @@
       <h2 class="luxury-heading">Luxury Cafes <img class="sticker inline-block h-10 w-auto align-middle" src="/assets/cup.webp" alt=""></h2>
       <span class="luxury-kicker">the fancy ones</span>
     </div>
-    <div id="luxury-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+    <div id="luxury-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     <p id="luxury-empty" class="text-sm opacity-80">No luxury cafes yet. Add the first one: use the Add place button and set the category to Luxury Cafes.</p>
   </section>
 
   <p id="status" class="text-sm opacity-70" role="status">Loading places…</p>
-  <div id="cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+  <div id="cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
   <footer class="text-xs opacity-70 pt-4 pb-24 text-center">
     <img class="sticker h-12 w-auto mx-auto mb-1" src="/assets/cat.webp" alt=""><br>
@@ -680,16 +725,16 @@
 <!-- Minimalist cafe music player: generated WebAudio loop, tap to play
      (browsers block autoplay with sound). -->
 <div id="cafe-player" class="cafe-player" role="region" aria-label="Cafe music player">
-  <button id="ambience-toggle" class="btn btn-ghost btn-xs rounded-full whitespace-nowrap" type="button"
-          aria-label="Toggle cafe ambience" aria-pressed="false">
-    <i class="ph ph-coffee" aria-hidden="true"></i><span class="hidden sm:inline">Ambience</span>
+  <button id="ambience-toggle" class="btn btn-ghost btn-circle player-icon-btn" type="button"
+          title="Cafe ambience" aria-label="Toggle cafe ambience" aria-pressed="false">
+    <i class="ph ph-coffee" aria-hidden="true"></i>
   </button>
-  <button id="mood-toggle" class="btn btn-ghost btn-xs rounded-full whitespace-nowrap" type="button"
-          aria-label="Change header mood">
-    <i class="ph ph-palette" aria-hidden="true"></i><span id="mood-label" class="hidden sm:inline">Indian</span>
+  <button id="mood-toggle" class="btn btn-ghost btn-circle player-icon-btn" type="button"
+          title="Change mood" aria-label="Change header mood">
+    <i class="ph ph-palette" aria-hidden="true"></i><span id="mood-label" class="sr-only">Indian</span>
   </button>
-  <button id="player-prev" class="btn btn-ghost btn-xs btn-circle" aria-label="Previous track"><i class="ph ph-skip-back" aria-hidden="true"></i></button>
-  <button id="player-toggle" class="btn btn-secondary btn-circle btn-sm" type="button"
+  <button id="player-prev" class="btn btn-ghost btn-circle player-icon-btn" title="Previous track" aria-label="Previous track"><i class="ph ph-skip-back" aria-hidden="true"></i></button>
+  <button id="player-toggle" class="btn btn-circle player-icon-btn" title="Play / pause" type="button"
           aria-label="Play cafe music" aria-pressed="false">
     <i id="player-icon-play" class="ph ph-play" aria-hidden="true"></i>
     <i id="player-icon-pause" class="ph ph-pause hidden" aria-hidden="true"></i>
@@ -705,13 +750,13 @@
       <span id="player-time" class="text-[10px] opacity-70 whitespace-nowrap tabular-nums">0:00 / 0:00</span>
     </span>
   </span>
-  <button id="player-next" class="btn btn-ghost btn-xs btn-circle" aria-label="Next track"><i class="ph ph-skip-forward" aria-hidden="true"></i></button>
+  <button id="player-next" class="btn btn-ghost btn-circle player-icon-btn" title="Next track" aria-label="Next track"><i class="ph ph-skip-forward" aria-hidden="true"></i></button>
   <label class="flex items-center gap-1 text-[11px] opacity-80">
     <span class="sr-only">Music volume</span><i class="ph ph-speaker-high" aria-hidden="true"></i>
-    <input id="player-volume" class="range range-secondary range-xs w-16 sm:w-20" type="range"
+    <input id="player-volume" class="range range-xs w-16 sm:w-20" type="range"
            min="0" max="100" value="55" aria-label="Music volume">
   </label>
-  <button id="player-shrink" class="btn btn-ghost btn-xs btn-circle" type="button"
+  <button id="player-shrink" class="btn btn-ghost btn-circle player-icon-btn" title="Shrink player" type="button"
           aria-label="Shrink player" aria-expanded="true">
     <i class="ph ph-caret-down icon-chevron" aria-hidden="true"></i>
     <i class="ph ph-music-notes icon-note" aria-hidden="true"></i>
