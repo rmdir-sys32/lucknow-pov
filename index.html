@@ -80,20 +80,216 @@
   .lucknow-pov-labels-hidden .lucknow-pov-marker:hover .lucknow-pov-marker-label,
   .lucknow-pov-labels-hidden .lucknow-pov-marker:focus-visible .lucknow-pov-marker-label { opacity: 1; }
 </style>
+<style>
+  /* Indian cultural design language, from Alien's references: Marilyn
+     cafe's arched niches + brass lamps, Tan Coffee's brass signage on
+     cream, dark warm lounge lighting. Jaali lattice, jharokha arches,
+     marigold dots, paisley touches — subtle, no gradients. */
+  body {
+    background-color: #f4e9d6;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23b08d57' stroke-opacity='0.16'%3E%3Cpath d='M28 4 52 28 28 52 4 28Z'/%3E%3Ccircle cx='28' cy='28' r='7'/%3E%3Cpath d='M28 4v10M28 42v10M4 28h10M42 28h10'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  .ornament { display: inline-flex; align-items: center; gap: .45rem; color: #b08d57; }
+  .ornament::before, .ornament::after { content: ""; height: 1px; width: 1.6rem; background: #b08d57; opacity: .65; }
+  .ornament-dot { width: .42rem; height: .42rem; border-radius: 9999px; background: #d98a2b; box-shadow: -.65rem 0 0 #e9b44c, .65rem 0 0 #a63d2f; }
+
+  /* Jharokha arch card images, like Marilyn's arched niches. */
+  .place-card { border: 1px solid #d8c096; border-radius: 1.25rem; background: #fffaf0;
+    box-shadow: 0 2px 10px rgb(59 36 22 / .08); }
+  .place-card-figure { margin: .7rem .7rem 0; border: 2px solid #b08d57;
+    border-radius: 10rem 10rem 1rem 1rem; box-shadow: inset 0 0 0 3px #fffaf0; }
+  .category-badge::before { content: "◆"; font-size: .5rem; margin-right: .3rem; color: #7a2e22; }
+  #category-chips .btn { border-radius: 9999px; }
+  .modal-box { border-top: 5px solid #b08d57; border-radius: 2rem 2rem 1rem 1rem; }
+  .luxury-panel { position: relative; border-radius: 2rem 2rem 1.25rem 1.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23b08d57' stroke-opacity='0.22'%3E%3Cpath d='M28 4 52 28 28 52 4 28Z'/%3E%3Ccircle cx='28' cy='28' r='7'/%3E%3C/g%3E%3C/svg%3E"); }
+  .luxury-panel .place-card { background: #fffaf0; }
+  #map { border-radius: 2rem 2rem 1rem 1rem; }
+
+  /* --- Animated cafe storefront header (pure HTML/CSS/SVG) --- */
+  .cafe-header { position: relative; overflow: hidden; background: #2b1a12; color: #f7ead2;
+    border-bottom: 3px solid #b08d57; }
+  .cafe-header::before { content: ""; position: absolute; inset: 0; opacity: .5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23b08d57' stroke-opacity='0.18'%3E%3Cpath d='M28 4 52 28 28 52 4 28Z'/%3E%3Ccircle cx='28' cy='28' r='7'/%3E%3C/g%3E%3C/svg%3E"); }
+  .cafe-awning { position: relative; height: 20px; display: flex; }
+  .cafe-awning span { flex: 1; }
+  .cafe-awning span:nth-child(odd) { background: #7a2e22; }
+  .cafe-awning span:nth-child(even) { background: #f1dfbc; }
+  .cafe-awning::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 10px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10'%3E%3Ccircle cx='10' cy='0' r='9' fill='%237a2e22'/%3E%3C/svg%3E");
+    background-size: 20px 10px; }
+  .marigold-garland { position: relative; display: flex; justify-content: space-around; padding: 12px 6px 0; }
+  .marigold-garland i { width: 9px; height: 9px; border-radius: 9999px; background: #d98a2b;
+    box-shadow: inset 0 0 0 2px #e9b44c; animation: garland-sway 4s ease-in-out infinite alternate; }
+  .marigold-garland i:nth-child(even) { background: #a63d2f; box-shadow: inset 0 0 0 2px #d98a2b; animation-delay: -2s; }
+  @keyframes garland-sway { from { transform: translateY(0); } to { transform: translateY(3px); } }
+  .cafe-sign { position: relative; display: inline-block; background: #fffaf0; color: #3b2416;
+    border: 2px solid #b08d57; border-radius: 9999px 9999px 14px 14px;
+    padding: .45rem 1.4rem .35rem; box-shadow: 0 0 0 4px rgb(176 141 87 / .25), 0 4px 14px rgb(0 0 0 / .35);
+    text-align: center; }
+  .cafe-sign .sign-name { font-family: "Fraunces", Georgia, serif; font-weight: 700;
+    letter-spacing: .04em; color: #8a6d3b; line-height: 1.05; }
+  .cafe-windows { position: relative; display: flex; align-items: flex-end; justify-content: center;
+    gap: clamp(.6rem, 4vw, 2.5rem); padding: 0 1rem; }
+  .cafe-arch { position: relative; width: 74px; height: 92px; background: #f2c879;
+    border: 3px solid #b08d57; border-bottom: 0; border-radius: 9999px 9999px 0 0;
+    box-shadow: inset 0 0 0 4px #3b2416, 0 0 24px rgb(242 200 121 / .45); overflow: hidden; }
+  .cafe-arch::before { content: ""; position: absolute; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%233b2416' stroke-opacity='0.55'%3E%3Cpath d='M14 2 26 14 14 26 2 14Z'/%3E%3Ccircle cx='14' cy='14' r='3.5'/%3E%3C/g%3E%3C/svg%3E"); }
+  .cafe-arch.door { width: 64px; height: 108px; background: #5a3a22; }
+  .cafe-arch.door::after { content: ""; position: absolute; right: 10px; top: 56px; width: 8px; height: 8px;
+    border-radius: 9999px; background: #e9b44c; }
+  .cafe-lamp { position: absolute; top: 34px; width: 2px; height: 44px; background: #b08d57;
+    transform-origin: top center; animation: lamp-sway 5s ease-in-out infinite alternate; z-index: 2; }
+  .cafe-lamp::after { content: ""; position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%);
+    width: 34px; height: 18px; background: #b08d57; clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+    filter: drop-shadow(0 6px 8px rgb(242 200 121 / .8)); }
+  @keyframes lamp-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+  .string-lights { position: absolute; left: 0; right: 0; top: 26px; width: 100%; height: 44px; z-index: 1; }
+  .string-lights circle { fill: #f6d38a; animation: bulb-twinkle 2.6s ease-in-out infinite alternate; }
+  @keyframes bulb-twinkle { from { opacity: .45; } to { opacity: 1; } }
+  .steam path { stroke: #f7ead2; stroke-width: 2.4; fill: none; stroke-linecap: round; opacity: 0;
+    animation: steam-rise 3.2s ease-in-out infinite; }
+  .steam path:nth-child(2) { animation-delay: 1s; }
+  .steam path:nth-child(3) { animation-delay: 2s; }
+  @keyframes steam-rise {
+    0% { opacity: 0; transform: translateY(4px); }
+    35% { opacity: .85; }
+    100% { opacity: 0; transform: translateY(-7px); }
+  }
+  @media (max-width: 640px) {
+    .cafe-arch { width: 54px; height: 70px; }
+    .cafe-arch.door { width: 50px; height: 84px; }
+    .cafe-arch.hide-mobile { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cafe-lamp, .marigold-garland i, .string-lights circle, .steam path,
+    .eq-bars i { animation: none !important; }
+    .steam path { opacity: .5; }
+  }
+
+  /* --- Minimalist cafe music player --- */
+  .cafe-player { position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(.8rem + env(safe-area-inset-bottom)); z-index: 20;
+    display: flex; align-items: center; gap: .65rem; max-width: calc(100vw - 1.5rem);
+    background: #2b1a12; color: #f7ead2; border: 1px solid #b08d57; border-radius: 9999px;
+    padding: .4rem .9rem .4rem .45rem; box-shadow: 0 8px 24px rgb(43 26 18 / .4); }
+  .eq-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+  .eq-bars i { width: 3px; height: 4px; border-radius: 2px; background: #e9b44c; }
+  .cafe-player.playing .eq-bars i { animation: eq-bounce .9s ease-in-out infinite alternate; }
+  .cafe-player.playing .eq-bars i:nth-child(2) { animation-delay: -.3s; }
+  .cafe-player.playing .eq-bars i:nth-child(3) { animation-delay: -.6s; }
+  .cafe-player.playing .eq-bars i:nth-child(4) { animation-delay: -.15s; }
+  @keyframes eq-bounce { from { height: 4px; } to { height: 14px; } }
+  .player-progress { height: 3px; border-radius: 9999px; background: rgb(247 234 210 / .25); overflow: hidden; }
+  .player-progress i { display: block; height: 100%; width: 0; background: #e9b44c; }
+
+  /* --- Moving cafe life: anime image layers over the hero --- */
+  .cafe-scene { height: clamp(290px, 42vw, 430px); }
+  .cafe-scene .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: center 38%;
+    animation: hero-drift 26s ease-in-out infinite alternate; }
+  @keyframes hero-drift { from { transform: scale(1.02) translateX(-.6%); }
+    to { transform: scale(1.07) translateX(.6%); } }
+  .cafe-scene .layer { position: absolute; pointer-events: none; user-select: none;
+    filter: drop-shadow(0 6px 8px rgb(43 26 18 / .35)); }
+  .scene-waiter { bottom: 2%; left: 0; height: 64%; z-index: 4;
+    animation: waiter-walk 20s ease-in-out infinite; }
+  @keyframes waiter-walk {
+    0% { transform: translateX(-30%) translateY(0); }
+    8% { transform: translateX(60%) translateY(-4px); }
+    16% { transform: translateX(150%) translateY(0); }
+    24% { transform: translateX(240%) translateY(-4px); }
+    32%, 55% { transform: translateX(330%) translateY(0); }
+    63% { transform: translateX(240%) translateY(-4px) scaleX(-1); }
+    71% { transform: translateX(150%) translateY(0) scaleX(-1); }
+    79% { transform: translateX(60%) translateY(-4px) scaleX(-1); }
+    87%, 100% { transform: translateX(-30%) translateY(0) scaleX(-1); }
+  }
+  .scene-barista { bottom: 2%; left: 3%; height: 60%; z-index: 3;
+    animation: gentle-bob 4.6s ease-in-out infinite alternate; }
+  .scene-couple { bottom: 2%; right: 17%; height: 56%; z-index: 3;
+    animation: gentle-bob 5.4s ease-in-out infinite alternate-reverse; }
+  .scene-reader { bottom: 2%; left: 27%; height: 44%; z-index: 3;
+    animation: gentle-bob 6s ease-in-out infinite alternate; }
+  .scene-photographer { bottom: 2%; right: 2.5%; height: 58%; z-index: 3;
+    animation: gentle-bob 5s ease-in-out infinite alternate; }
+  @keyframes gentle-bob { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+  .scene-cat { bottom: 2.5%; right: 35%; height: 24%; z-index: 5; transform-origin: bottom center;
+    animation: cat-breathe 3.4s ease-in-out infinite alternate; }
+  @keyframes cat-breathe { from { transform: scale(1) rotate(-1deg); }
+    to { transform: scale(1.035,1.05) rotate(1.2deg); } }
+  .scene-plant { bottom: -2%; left: -14px; height: 52%; z-index: 6;
+    animation: plant-sway 7s ease-in-out infinite alternate; transform-origin: bottom center; }
+  .scene-plant-r { left: auto; right: -14px; transform: scaleX(-1); animation-delay: -3s; }
+  @keyframes plant-sway { from { rotate: -1.2deg; } to { rotate: 1.2deg; } }
+  .scene-lamp { top: -6px; height: 118px; z-index: 6; transform-origin: top center;
+    animation: lamp-sway 5.5s ease-in-out infinite alternate; }
+  .scene-garland { top: 0; left: 50%; width: min(340px, 46vw); z-index: 6;
+    transform: translateX(-50%); transform-origin: top center;
+    animation: garland-rock 6.5s ease-in-out infinite alternate; }
+  @keyframes garland-rock { from { transform: translateX(-50%) rotate(-1.6deg); }
+    to { transform: translateX(-50%) rotate(1.6deg); } }
+  .scene-string { top: 4px; right: 6%; width: min(300px, 38vw); z-index: 5;
+    animation: bulb-twinkle 2.8s ease-in-out infinite alternate; }
+  .scene-fan { top: -8px; left: 60%; width: 190px; z-index: 5; transform-origin: 50% 30%;
+    animation: fan-spin 1.15s ease-in-out infinite alternate; }
+  @keyframes fan-spin { from { transform: scaleX(1) rotate(-2deg); }
+    to { transform: scaleX(.82) rotate(2deg); } }
+  .scene-cup { bottom: 3%; left: 16%; height: 21%; z-index: 5; }
+  .scene-steam { position: absolute; bottom: 20%; left: calc(16% + 26px); z-index: 6; }
+  .cafe-scene.scene-paused *, .cafe-scene.scene-paused { animation-play-state: paused !important; }
+  @media (max-width: 760px) {
+    .scene-couple, .scene-barista, .scene-cup, .scene-steam { display: none; }
+    .scene-reader { left: 6%; height: 40%; }
+    .scene-photographer { right: 1%; height: 52%; }
+    .scene-cat { right: 38%; height: 20%; }
+    .scene-fan { left: 52%; width: 130px; }
+    .scene-lamp { height: 84px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cafe-scene *, .cafe-scene .hero-bg { animation: none !important; }
+    .scene-waiter { transform: translateX(180%); }
+  }
+</style>
 </head>
 <body class="bg-base-200 min-h-screen">
 
-<header class="navbar bg-neutral text-neutral-content border-b-2 border-secondary sticky top-0 z-30 px-4 sm:px-6">
-  <div class="navbar-start flex-col items-start gap-0 w-auto">
-    <span class="font-display text-2xl font-semibold tracking-wide leading-tight">Lucknow POV</span>
-    <span class="text-xs tracking-wide opacity-75 leading-tight">Lucknow places worth visiting — eating spots first</span>
-  </div>
-  <div class="navbar-end flex-1">
-    <button id="add-open" class="btn btn-secondary btn-sm sm:btn-md" type="button">+ Add place</button>
+<header class="cafe-header cafe-scene" id="cafe-scene">
+  <img class="hero-bg" src="/assets/hero.webp"
+       srcset="/assets/hero-sm.webp 1024w, /assets/hero.webp 1920w"
+       sizes="100vw" alt="" fetchpriority="high">
+  <img class="layer scene-lamp" style="left:7%" src="/assets/lamp.webp" alt="">
+  <img class="layer scene-lamp" style="right:9%;animation-delay:-2.7s" src="/assets/lamp.webp" alt="">
+  <img class="layer scene-garland" src="/assets/garland.webp" alt="">
+  <img class="layer scene-string" src="/assets/string-lights.webp" alt="">
+  <img class="layer scene-fan" src="/assets/fan.webp" alt="">
+  <img class="layer scene-barista" src="/assets/barista.webp" alt="">
+  <img class="layer scene-reader" src="/assets/reader.webp" alt="">
+  <img class="layer scene-couple" src="/assets/couple.webp" alt="">
+  <img class="layer scene-photographer" src="/assets/photographer.webp" alt="">
+  <img class="layer scene-waiter" src="/assets/waiter.webp" alt="">
+  <img class="layer scene-cat" src="/assets/cat.webp" alt="">
+  <img class="layer scene-cup" src="/assets/cup.webp" alt="">
+  <svg class="steam scene-steam" width="40" height="38" viewBox="0 0 44 40" aria-hidden="true">
+    <path d="M10 36 C 6 28, 14 24, 10 14 C 7 7, 11 4, 10 1"/>
+    <path d="M22 36 C 18 28, 26 24, 22 14 C 19 7, 23 4, 22 1"/>
+    <path d="M34 36 C 30 28, 38 24, 34 14 C 31 7, 35 4, 34 1"/>
+  </svg>
+  <img class="layer scene-plant" src="/assets/plant.webp" alt="">
+  <img class="layer scene-plant scene-plant-r" src="/assets/plant.webp" alt="">
+  <div class="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 pt-12 sm:pt-14 flex items-start gap-3">
+    <div class="flex-1 flex justify-center">
+      <div class="cafe-sign">
+        <div class="sign-name text-3xl sm:text-4xl">Lucknow POV</div>
+        <div class="text-[11px] sm:text-xs tracking-wide text-[#5b4632]">Lucknow places worth visiting — eating spots first</div>
+      </div>
+    </div>
+    <button id="add-open" class="btn btn-secondary btn-sm sm:btn-md shrink-0 mt-2 shadow-lg" type="button">+ Add place</button>
   </div>
 </header>
 
-<main class="mx-auto max-w-6xl px-4 sm:px-6 py-5 flex flex-col gap-4">
+<main class="mx-auto max-w-6xl px-4 sm:px-6 py-5 pb-28 flex flex-col gap-4">
   <div class="flex flex-col gap-3">
     <label class="input w-full bg-base-100">
       <svg class="h-4 w-4 opacity-50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -114,7 +310,7 @@
   </div>
 
   <div class="flex items-center justify-between gap-2">
-    <h2 class="font-display text-lg font-semibold">Map &amp; tour</h2>
+    <h2 class="font-display text-lg font-semibold flex items-center gap-2">Map &amp; tour <span class="ornament" aria-hidden="true"><span class="ornament-dot"></span></span></h2>
     <button id="map-toggle" class="btn btn-outline btn-sm" type="button" aria-expanded="true" aria-controls="map-tour-wrap">Hide map</button>
   </div>
 
@@ -144,7 +340,7 @@
   </section>
   </div>
 
-  <section id="luxury-section" aria-label="Luxury Cafes" class="flex flex-col gap-3 rounded-box bg-neutral text-neutral-content border border-secondary/60 shadow-sm p-4 sm:p-5">
+  <section id="luxury-section" aria-label="Luxury Cafes" class="luxury-panel flex flex-col gap-3 bg-neutral text-neutral-content border border-secondary/60 shadow-sm p-4 sm:p-5">
     <div class="flex items-baseline gap-2">
       <h2 class="font-display text-2xl font-semibold tracking-wide text-secondary">Luxury Cafes</h2>
       <span class="text-xs uppercase tracking-widest opacity-70">the fancy ones</span>
@@ -160,6 +356,28 @@
     Saved from Google Maps links. Map © OpenStreetMap contributors © CARTO.
   </footer>
 </main>
+
+
+<!-- Minimalist cafe music player: generated WebAudio loop, tap to play
+     (browsers block autoplay with sound). -->
+<div id="cafe-player" class="cafe-player" role="region" aria-label="Cafe music player">
+  <button id="player-toggle" class="btn btn-secondary btn-circle btn-sm" type="button"
+          aria-label="Play cafe music" aria-pressed="false">
+    <svg id="player-icon-play" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+    <svg id="player-icon-pause" class="h-4 w-4 hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+  </button>
+  <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  <span class="flex flex-col leading-tight min-w-0">
+    <span class="text-xs font-semibold whitespace-nowrap">Play cafe music</span>
+    <span id="player-status" class="text-[11px] opacity-70 whitespace-nowrap">generated loop · tap play</span>
+    <span class="player-progress mt-1 w-24 sm:w-32"><i id="player-progress-bar"></i></span>
+  </span>
+  <label class="flex items-center gap-1 text-[11px] opacity-80">
+    <span class="sr-only">Music volume</span>
+    <input id="player-volume" class="range range-secondary range-xs w-16 sm:w-20" type="range"
+           min="0" max="100" value="55" aria-label="Music volume">
+  </label>
+</div>
 
 <dialog id="add-modal" class="modal modal-bottom sm:modal-middle">
   <div class="modal-box max-h-[92dvh] overflow-y-auto">

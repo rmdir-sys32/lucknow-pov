@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import handler from '../api/places.js';
 import imageHandler from '../api/image.js';
+import assetsHandler from '../api/assets.js';
 
 if (!process.env.MICRO_PROJECTS_DATABASE_URL && existsSync('.env.local')) {
   for (const line of readFileSync('.env.local', 'utf8').split('\n')) {
@@ -16,12 +17,12 @@ if (!process.env.MICRO_PROJECTS_DATABASE_URL && existsSync('.env.local')) {
 }
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml',
-  '.json': 'application/json', '.md': 'text/plain' };
+  '.json': 'application/json', '.md': 'text/plain', '.webp': 'image/webp', '.png': 'image/png' };
 const port = Number(process.env.PORT || 3000);
 
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/api/places' || url.pathname === '/api/image') {
+  if (url.pathname === '/api/places' || url.pathname === '/api/image' || url.pathname.startsWith('/assets/')) {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const raw = Buffer.concat(chunks).toString();
@@ -34,6 +35,10 @@ createServer(async (req, res) => {
       return res;
     };
     res.send = (payload) => { res.end(payload); return res; };
+    if (url.pathname.startsWith('/assets/')) {
+      req.url = `/api/assets?name=${encodeURIComponent(url.pathname.slice('/assets/'.length))}`;
+      return assetsHandler(req, res);
+    }
     return (url.pathname === '/api/image' ? imageHandler : handler)(req, res);
   }
   const path = normalize(join(process.cwd(), url.pathname === '/' ? 'index.html' : url.pathname));

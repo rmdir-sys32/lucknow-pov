@@ -200,13 +200,30 @@ adding is public (see above).
 
 ## Theme
 
-Luxury-cafe theme (Alien's request), visual only: a daisyUI custom
-theme (`luxury-cafe` in `index.html`) — warm ivory/cream surfaces,
-deep espresso-brown header/text, muted brass/gold accents and borders,
-Fraunces serif display headings with Inter body text, cafe-menu cards
-with brass category badges, brass-ringed round photo markers, and the
-Luxury Cafes section as an espresso panel with cream/gold text. No
+Luxury-cafe theme with Indian cultural design (Alien's request and
+reference images: Marilyn cafe Lucknow, Tan Coffee, dark warm lounge),
+visual only: a daisyUI custom theme (`luxury-cafe` in `index.html`) —
+warm ivory/cream surfaces with a subtle jaali lattice pattern, deep
+espresso-brown text, muted brass/gold accents, Fraunces serif display
+headings with Inter body text, jharokha arch-topped card photos with
+brass borders, marigold ornament dividers, brass-ringed round photo
+markers, and the Luxury Cafes section as an espresso jaali panel. No
 gradients. The light CARTO basemap stays, as it fits the cream theme.
+
+The header is a moving anime cafe scene built from image assets in
+`assets/` (hero cafe interior with Lucknow domes through a jaali arch,
+character/decor cutouts with transparent backgrounds): a waiter walks
+the floor with a tray, seated figures bob gently, the cat breathes,
+lamps and garland sway, the fan rocks, steam rises from a cup, string
+lights twinkle, and the background drifts slowly. Animations pause
+off-screen (IntersectionObserver) and are fully static under
+`prefers-reduced-motion`.
+
+A minimalist fixed-bottom music player plays a generated WebAudio cafe
+loop (warm jazz chords, tanpura-style drone, raga-flavoured melody —
+no audio file, nothing copyrighted or hotlinked). Browsers block
+autoplay with sound, so it starts on the play tap; volume slider and
+loop progress included.
 
 ## Tour mode, filter, sort, Luxury Cafes
 

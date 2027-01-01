@@ -117,6 +117,165 @@ export function mapVisibleFromStorage(value) {
   return value !== '0';
 }
 
+
+/**
+ * Generated cafe music loop (no audio file, nothing copyrighted or
+ * hotlinked): warm jazz chords, a tanpura-like drone and a soft
+ * raga-flavoured pentatonic melody, all synthesized with WebAudio.
+ * Browsers block autoplay with sound, so it starts on the play tap.
+ */
+export const CAFE_LOOP = {
+  bpm: 72,
+  stepsPerBar: 8, // eighth notes
+  // Fmaj7 -> Em7 -> Dm7 -> Cmaj7, as MIDI notes (root position, warm).
+  chords: [
+    [53, 57, 60, 64],
+    [52, 55, 59, 62],
+    [50, 53, 57, 60],
+    [48, 52, 55, 59],
+  ],
+  // One melody note (MIDI) or null per eighth-note step, 4 bars.
+  // Yaman-ish colour: F# passing tone over the C-major family.
+  melody: [
+    69, null, 72, 71, 69, null, 65, 64,
+    67, null, 71, 69, 67, null, 64, 62,
+    65, null, 69, 72, 74, null, 72, 69,
+    71, null, 69, 67, 64, null, 60, null,
+  ],
+  drone: [48, 55, 60, 55], // tanpura-style Sa Pa Sa Pa (C G C G)
+};
+
+export function midiToFreq(midi) {
+  return 440 * 2 ** ((midi - 69) / 12);
+}
+
+export function clampVolume(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0.55;
+  return Math.min(1, Math.max(0, n));
+}
+
+/** Which chord/melody/drone notes sound at a given loop step. */
+export function cafeStepNotes(step) {
+  const total = CAFE_LOOP.chords.length * CAFE_LOOP.stepsPerBar;
+  const at = ((step % total) + total) % total;
+  const bar = Math.floor(at / CAFE_LOOP.stepsPerBar);
+  const inBar = at % CAFE_LOOP.stepsPerBar;
+  return {
+    step: at,
+    totalSteps: total,
+    chord: inBar === 0 ? CAFE_LOOP.chords[bar] : null,
+    bass: inBar === 0 ? CAFE_LOOP.chords[bar][0] - 12 : null,
+    melody: CAFE_LOOP.melody[at] ?? null,
+    drone: inBar % 2 === 0 ? CAFE_LOOP.drone[(inBar / 2) % CAFE_LOOP.drone.length] : null,
+    progress: at / total,
+  };
+}
+
+function initCafePlayer() {
+  const player = document.getElementById('cafe-player');
+  if (!player) return;
+  const toggle = document.getElementById('player-toggle');
+  const iconPlay = document.getElementById('player-icon-play');
+  const iconPause = document.getElementById('player-icon-pause');
+  const status = document.getElementById('player-status');
+  const volume = document.getElementById('player-volume');
+  const progressBar = document.getElementById('player-progress-bar');
+
+  let ctx = null;
+  let master = null;
+  let timer = null;
+  let step = 0;
+  let nextTime = 0;
+  let playing = false;
+  const stepSeconds = 60 / CAFE_LOOP.bpm / 2; // eighth notes
+
+  function voice(freq, time, { type = 'triangle', gain = 0.12, decay = 1.6 } = {}) {
+    const osc = ctx.createOscillator();
+    const amp = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1800;
+    osc.type = type;
+    osc.frequency.value = freq;
+    amp.gain.setValueAtTime(0, time);
+    amp.gain.linearRampToValueAtTime(gain, time + 0.02);
+    amp.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+    osc.connect(filter).connect(amp).connect(master);
+    osc.start(time);
+    osc.stop(time + decay + 0.05);
+  }
+
+  function scheduleStep(atStep, time) {
+    const notes = cafeStepNotes(atStep);
+    if (notes.chord) {
+      for (const midi of notes.chord) {
+        voice(midiToFreq(midi), time, { gain: 0.045, decay: stepSeconds * 8 });
+      }
+    }
+    if (notes.bass) voice(midiToFreq(notes.bass), time, { type: 'sine', gain: 0.09, decay: stepSeconds * 7 });
+    if (notes.drone) voice(midiToFreq(notes.drone), time, { type: 'sine', gain: 0.025, decay: stepSeconds * 3.5 });
+    if (notes.melody) voice(midiToFreq(notes.melody), time, { gain: 0.07, decay: stepSeconds * 3.2 });
+    // Progress follows the audible step, not the lookahead.
+    const delayMs = Math.max(0, (time - ctx.currentTime) * 1000);
+    setTimeout(() => {
+      if (playing) progressBar.style.width = `${Math.round(notes.progress * 100)}%`;
+    }, delayMs);
+  }
+
+  function scheduler() {
+    while (nextTime < ctx.currentTime + 0.35) {
+      scheduleStep(step, nextTime);
+      step += 1;
+      nextTime += stepSeconds;
+    }
+  }
+
+  async function play() {
+    if (!ctx) {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) {
+        status.textContent = 'audio not supported here';
+        return;
+      }
+      ctx = new AudioCtor();
+      master = ctx.createGain();
+      master.gain.value = clampVolume(volume.value / 100) * 0.6;
+      master.connect(ctx.destination);
+    }
+    await ctx.resume();
+    playing = true;
+    step = 0;
+    nextTime = ctx.currentTime + 0.06;
+    scheduler();
+    timer = setInterval(scheduler, 120);
+    player.classList.add('playing');
+    iconPlay.classList.add('hidden');
+    iconPause.classList.remove('hidden');
+    toggle.setAttribute('aria-label', 'Pause cafe music');
+    toggle.setAttribute('aria-pressed', 'true');
+    status.textContent = 'now playing · generated loop';
+  }
+
+  async function pause() {
+    playing = false;
+    if (timer) clearInterval(timer);
+    timer = null;
+    if (ctx) await ctx.suspend(); // no scheduled sound leaks while paused
+    player.classList.remove('playing');
+    iconPlay.classList.remove('hidden');
+    iconPause.classList.add('hidden');
+    toggle.setAttribute('aria-label', 'Play cafe music');
+    toggle.setAttribute('aria-pressed', 'false');
+    status.textContent = 'paused · tap play';
+  }
+
+  toggle.addEventListener('click', () => { (playing ? pause() : play()).catch(() => {}); });
+  volume.addEventListener('input', () => {
+    if (master) master.gain.value = clampVolume(volume.value / 100) * 0.6;
+  });
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -138,15 +297,15 @@ function cardHtml(place, { visited = false, selected = false } = {}) {
     ? `<button class="btn btn-ghost btn-sm" type="button" data-show-on-map="${escapeHtml(place.id)}">Show on map</button>`
     : '';
   return `
-  <article class="card card-border bg-base-100 text-base-content shadow-sm overflow-hidden${selected ? ' ring-2 ring-secondary' : ''}" data-place-id="${escapeHtml(place.id)}">
-    <figure class="relative aspect-video bg-base-200 flex flex-col items-center justify-center gap-1">
+  <article class="card place-card text-base-content overflow-hidden${selected ? ' ring-2 ring-secondary' : ''}" data-place-id="${escapeHtml(place.id)}">
+    <figure class="place-card-figure relative aspect-video bg-base-200 flex flex-col items-center justify-center gap-1">
       ${PIN_SVG}<span class="text-xs opacity-50">No photo yet</span>${image}
     </figure>
     <div class="card-body p-4 gap-2">
       <div class="flex items-start justify-between gap-2">
         <h2 class="card-title font-display text-lg font-semibold leading-snug">${escapeHtml(place.name)}</h2>
         <span class="flex shrink-0 flex-col items-end gap-1">
-          <span class="badge badge-secondary font-medium">${escapeHtml(place.category || 'Food')}</span>
+          <span class="badge badge-secondary category-badge font-medium">${escapeHtml(place.category || 'Food')}</span>
           ${visited ? '<span class="badge badge-success badge-sm">Visited</span>' : ''}
         </span>
       </div>
@@ -736,6 +895,14 @@ function init() {
 
   els.mapToggle.addEventListener('click', () => setMapVisible(!mapVisible, { fit: true }));
   applyMapVisibility();
+  initCafePlayer();
+  // Pause the header cafe-life animations while it is off-screen.
+  const scene = document.getElementById('cafe-scene');
+  if (scene && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      scene.classList.toggle('scene-paused', !entry.isIntersecting);
+    }, { threshold: 0.02 }).observe(scene);
+  }
   initMap();
   loadPlaces();
 }
