@@ -631,7 +631,7 @@ function cardHtml(place, { visited = false, selected = false, showEdit = true } 
   const note = `<p class="card-note text-[13px]">${escapeHtml(place.note || '')}</p>`;
   const address = `<p class="card-address text-xs opacity-60" title="${escapeHtml(place.address || '')}">${escapeHtml(place.address || '')}</p>`;
   const showOnMap = hasCoords(place)
-    ? `<button class="btn btn-ghost btn-sm btn-square card-icon-btn" type="button" data-show-on-map="${escapeHtml(place.id)}" title="Show on map" aria-label="Show ${escapeHtml(place.name)} on map"><i class="ph ph-map-pin" aria-hidden="true"></i></button>`
+    ? `<button class="card-menu-item" type="button" role="menuitem" data-show-on-map="${escapeHtml(place.id)}"><i class="ph ph-map-pin" aria-hidden="true"></i> Show on map</button>`
     : '';
   return `
   <article class="card place-card text-base-content overflow-hidden${selected ? ' ring-2 ring-secondary' : ''}" data-place-id="${escapeHtml(place.id)}">
@@ -647,13 +647,19 @@ function cardHtml(place, { visited = false, selected = false, showEdit = true } 
         </span>
       </div>
       ${note}${address}
-      <div class="card-actions card-icon-actions items-center">
-        <a class="btn btn-neutral btn-sm btn-square card-icon-btn" href="${escapeHtml(place.maps_url)}"
-           target="_blank" rel="noopener noreferrer" title="Open in Maps"
-           aria-label="Open ${escapeHtml(place.name)} in Google Maps"><i class="ph ph-navigation-arrow" aria-hidden="true"></i></a>
+    </div>
+    <div class="card-menu">
+      <button class="card-menu-btn" type="button" data-card-menu="${escapeHtml(place.id)}"
+              aria-haspopup="menu" aria-expanded="false"
+              aria-label="Actions for ${escapeHtml(place.name)}" title="Actions">
+        <i class="ph ph-dots-three-vertical" aria-hidden="true"></i>
+      </button>
+      <div class="card-menu-dropdown hidden" role="menu" aria-label="Actions for ${escapeHtml(place.name)}">
+        <a class="card-menu-item" role="menuitem" href="${escapeHtml(place.maps_url)}"
+           target="_blank" rel="noopener noreferrer"><i class="ph ph-navigation-arrow" aria-hidden="true"></i> Open in Maps</a>
         ${showOnMap}
-        ${showEdit ? `<button class="btn btn-ghost btn-sm btn-square card-icon-btn" type="button" data-edit-place="${escapeHtml(place.id)}" title="Edit" aria-label="Edit ${escapeHtml(place.name)}"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>` : ''}
-        <button class="btn btn-ghost btn-sm btn-square card-icon-btn card-delete-btn" type="button" data-delete-place="${escapeHtml(place.id)}" title="Delete" aria-label="Delete ${escapeHtml(place.name)}"><i class="ph ph-trash" aria-hidden="true"></i></button>
+        ${showEdit ? `<button class="card-menu-item" type="button" role="menuitem" data-edit-place="${escapeHtml(place.id)}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</button>` : ''}
+        <button class="card-menu-item card-menu-delete" type="button" role="menuitem" data-delete-place="${escapeHtml(place.id)}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</button>
       </div>
     </div>
   </article>`;
@@ -1330,8 +1336,41 @@ function init() {
     activeCategory = button.dataset.category;
     render({ fitMap: true });
   });
+  // Card 3-dot menus: one open at a time, close on outside click,
+  // Esc, or choosing an item. Items stay native links/buttons so
+  // keyboard focus + Enter/Space work without extra handling.
+  const closeCardMenus = (except = null) => {
+    document.querySelectorAll('.card-menu-dropdown:not(.hidden)').forEach((menu) => {
+      if (menu === except) return;
+      menu.classList.add('hidden');
+      menu.closest('.place-card')?.classList.remove('menu-open');
+      menu.parentElement.querySelector('[data-card-menu]')
+        ?.setAttribute('aria-expanded', 'false');
+    });
+  };
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.card-menu')) closeCardMenus();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const open = document.querySelector('.card-menu-dropdown:not(.hidden)');
+    if (!open) return;
+    closeCardMenus();
+    open.parentElement.querySelector('[data-card-menu]')?.focus();
+  });
   const onCardClick = (event) => {
     if (event.target.closest('[data-open-add]')) return els.modal.showModal();
+    const menuButton = event.target.closest('[data-card-menu]');
+    if (menuButton) {
+      const menu = menuButton.parentElement.querySelector('.card-menu-dropdown');
+      const opening = menu.classList.contains('hidden');
+      closeCardMenus(opening ? menu : null);
+      menu.classList.toggle('hidden', !opening);
+      menuButton.setAttribute('aria-expanded', String(opening));
+      menuButton.closest('.place-card')?.classList.toggle('menu-open', opening);
+      return;
+    }
+    if (event.target.closest('.card-menu-item')) closeCardMenus();
     const card = event.target.closest('[data-place-id]');
     if (!card) return;
     const place = places.find((p) => p.id === card.dataset.placeId);

@@ -688,6 +688,118 @@
     -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
     height: 2.6em; line-height: 1.3; }
   .place-card .card-icon-actions { margin-top: auto; padding-top: .35rem; }
+
+  /* Card actions live in a 3-dot menu, top-right over the photo
+     (Alien: no bottom button row). Plaque button stays readable
+     over any photo; dropdown is paper-tag, inside the card so it
+     never clips, card lifts above neighbours while open. */
+  .place-card.menu-open { z-index: 30; }
+  .card-menu { position: absolute; top: .6rem; right: .6rem; z-index: 20; }
+  .card-menu-btn { width: 42px; height: 42px; min-height: 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 9999px; cursor: pointer;
+    background: rgb(43 26 18 / .62); color: #f7ead2;
+    -webkit-backdrop-filter: blur(10px) saturate(1.3);
+    backdrop-filter: blur(10px) saturate(1.3);
+    border: 1.5px solid rgb(232 201 138 / .65);
+    box-shadow: 0 4px 14px rgb(0 0 0 / .35);
+    transition: transform .16s cubic-bezier(.23,1,.32,1), background-color .2s ease; }
+  .card-menu-btn:hover { background: rgb(43 26 18 / .8); }
+  .card-menu-btn:active { transform: scale(.97); }
+  .card-menu-btn:focus-visible { outline: 3px solid var(--color-secondary);
+    outline-offset: 2px; }
+  .card-menu-btn .ph { font-size: 1.3rem; line-height: 1; }
+  .card-menu-dropdown { position: absolute; top: calc(100% + .4rem); right: 0;
+    width: 11.5rem; padding: .35rem; z-index: 21;
+    background: var(--paper-2); color: var(--paper-ink);
+    border: 1px solid var(--paper-edge); border-radius: 4px;
+    box-shadow: 0 18px 35px rgb(90 65 35 / .35); }
+  .card-menu-item { display: flex; align-items: center; gap: .55rem;
+    width: 100%; min-height: 44px; padding: .5rem .65rem;
+    font-size: .9rem; font-weight: 600; text-align: left;
+    border-radius: 3px; cursor: pointer; color: inherit;
+    background: transparent; border: 0; text-decoration: none; }
+  .card-menu-item:hover, .card-menu-item:focus-visible {
+    background: color-mix(in srgb, var(--paper-edge) 22%, transparent);
+    outline: none; }
+  .card-menu-item .ph { font-size: 1.1rem; flex: none; }
+  .card-menu-delete { color: #9e3a26; }
+  .place-card .card-body { padding-bottom: .9rem; }
+
+  /* --- Mobile composition (Alien screenshot: player title/credit/
+     times overlapping controls; header scene cropped/incomplete
+     on mobile and in Virtual Cafe). Player becomes two rows:
+     title + full-width seek on top, controls below. Header sign
+     and actions stack centred, scene loses the desktop scale
+     crop so table/cup/cat read complete. --- */
+  @media (max-width: 640px) {
+    .cafe-scene { height: 76svh; min-height: 540px; }
+    .cafe-scene .hero-bg, .cafe-scene .hero-video {
+      transform: none; object-position: 80% bottom; }
+    [data-mood="italian"] .hero-bg, [data-mood="italian"] .hero-video { object-position: 35% bottom; }
+    [data-mood="parisian"] .hero-bg, [data-mood="parisian"] .hero-video { object-position: 72% bottom; }
+    [data-mood="emerald"] .hero-bg, [data-mood="emerald"] .hero-video { object-position: 42% bottom; }
+    .header-top { flex-direction: column; align-items: center;
+      padding-top: calc(2rem + env(safe-area-inset-top)); gap: .7rem; }
+    .cafe-sign { max-width: 88vw; padding: .35rem 1rem .3rem; }
+    .cafe-sign .sign-name { font-size: 24px; }
+    .header-actions { flex-direction: row; justify-content: center;
+      margin-top: 0; gap: .5rem; }
+    .header-actions .plaque-btn { min-height: 42px; padding: .45rem .85rem;
+      font-size: .88rem; white-space: nowrap; }
+    .scroll-cue { bottom: calc(8.9rem + env(safe-area-inset-bottom)); }
+
+    .cafe-player { width: calc(100vw - 1rem); max-width: 30rem;
+      display: grid; justify-content: space-between; align-items: center;
+      grid-template-columns: 40px 40px 40px 44px 40px 40px;
+      grid-template-areas: "meta meta meta meta meta meta"
+        "amb mood prev toggle next shrink";
+      column-gap: .3rem; row-gap: .5rem;
+      padding: .65rem .75rem; border-radius: 1.4rem; }
+    .cafe-player .player-meta { grid-area: meta; min-width: 0; }
+    .cafe-player #player-label { max-width: none; font-size: .82rem; }
+    .cafe-player #player-status, .cafe-player .eq-bars,
+    .cafe-player .player-volume-wrap { display: none; }
+    .cafe-player .player-progress-wrap { width: 100%; margin-top: .45rem; }
+    .cafe-player .player-progress { flex: 1 1 auto; width: auto; min-width: 0; }
+    .cafe-player #player-time { flex: none; font-size: 11px; }
+    .cafe-player #ambience-toggle { grid-area: amb; }
+    .cafe-player #mood-toggle { grid-area: mood; }
+    .cafe-player #player-prev { grid-area: prev; }
+    .cafe-player #player-toggle { grid-area: toggle; }
+    .cafe-player #player-next { grid-area: next; }
+    .cafe-player #player-shrink { grid-area: shrink; }
+    .cafe-player.shrunk { display: flex; width: 54px; height: 54px;
+      padding: 0; border-radius: 9999px; justify-content: center; }
+    .sound-hint { bottom: calc(9.2rem + env(safe-area-inset-bottom));
+      max-width: calc(100vw - 2rem); text-align: center; }
+
+    /* Virtual Cafe mobile: compact pomodoro top, scene focal clear,
+       two-row player below, exit reachable. */
+    body.virtual-cafe .cafe-scene { height: 100svh; min-height: 100svh; }
+    .pomodoro { top: calc(.6rem + env(safe-area-inset-top));
+      width: min(17rem, calc(100vw - 7.4rem)); min-width: 0;
+      padding: .5rem .8rem .65rem; gap: .2rem; }
+    .pomodoro-time { font-size: 2.3rem; }
+    .pomodoro .btn { min-height: 40px; }
+    .pomodoro-presets .btn { min-height: 36px; padding-inline: .5rem; }
+    .pomodoro-sessions { font-size: 9.5px; }
+    #virtual-cafe-exit { top: calc(.6rem + env(safe-area-inset-top));
+      right: calc(.6rem + env(safe-area-inset-right));
+      width: 44px; height: 44px; min-height: 44px; padding: 0;
+      display: flex; align-items: center; justify-content: center; }
+    #virtual-cafe-exit .exit-label { display: none; }
+
+    /* Directory overflow guards. */
+    #sort { max-width: 9rem; }
+    #category-chips .btn, #tour-start, #tour-next, #tour-visited,
+    #tour-random, #tour-locate, #tour-reset { min-height: 40px; }
+    #map .maplibregl-ctrl-group button { width: 40px; height: 40px; }
+    .luxury-panel { padding: 1rem; }
+    .luxury-heading { font-size: 1.7rem; }
+    .modal-box { width: calc(100vw - 1.5rem);
+      max-width: calc(100vw - 1.5rem); }
+  }
 </style>
 </head>
 <body class="bg-base-200 min-h-screen">
@@ -704,14 +816,14 @@
        photographer assets stay in assets/ + api/assets.js,
        just not rendered. Re-add their
        lines here to bring the cafe life back. -->
-  <div class="relative z-10 mx-auto max-w-6xl px-3 sm:px-6 pt-9 sm:pt-12 flex items-start gap-2">
+  <div class="header-top relative z-10 mx-auto max-w-6xl px-3 sm:px-6 pt-9 sm:pt-12 flex items-start gap-2">
     <div class="flex-1 flex justify-center min-w-0">
       <div class="cafe-sign">
         <div class="sign-name text-[22px] sm:text-4xl whitespace-nowrap">Lucknow POV</div>
         <div class="text-[11px] sm:text-xs tracking-wide text-[#5b4632]">Lucknow places worth visiting — eating spots first</div>
       </div>
     </div>
-    <div class="flex flex-col sm:flex-row gap-2 shrink-0 mt-2">
+    <div class="header-actions flex flex-col sm:flex-row gap-2 shrink-0 mt-2">
       <button id="virtual-cafe-open" class="btn plaque-btn" type="button"
               aria-label="Enter Virtual Cafe: full-window cafe with pomodoro timer"><i class="ph ph-armchair" aria-hidden="true"></i> Virtual Cafe</button>
       <button id="add-open" class="btn plaque-btn" type="button"><i class="ph ph-plus" aria-hidden="true"></i> Add place</button>
@@ -737,11 +849,11 @@
     <div id="pomodoro-sessions" class="pomodoro-sessions">Session 1 · 0 done</div>
   </div>
   <button id="virtual-cafe-exit" class="btn plaque-btn virtual-cafe-ui" type="button"
-          aria-label="Exit Virtual Cafe"><i class="ph ph-x" aria-hidden="true"></i> Exit</button>
+          aria-label="Exit Virtual Cafe"><i class="ph ph-x" aria-hidden="true"></i> <span class="exit-label">Exit</span></button>
   <div class="tile-strip" aria-hidden="true"></div>
 </header>
 
-<main class="mx-auto max-w-6xl px-4 sm:px-6 py-5 pb-28 flex flex-col gap-4">
+<main class="mx-auto max-w-6xl px-4 sm:px-6 py-5 pb-44 sm:pb-28 flex flex-col gap-4">
   <div class="flex flex-col gap-3">
     <label class="input w-full bg-base-100">
       <svg class="h-4 w-4 opacity-50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -835,10 +947,10 @@
     <i id="player-icon-pause" class="ph ph-pause hidden" aria-hidden="true"></i>
   </button>
   <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-  <span class="flex flex-col leading-tight min-w-0">
+  <span class="player-meta flex flex-col leading-tight min-w-0">
     <span id="player-label" class="text-xs font-semibold whitespace-nowrap max-w-[9.5rem] truncate">Play cafe music</span>
     <span id="player-status" class="text-[11px] opacity-70 whitespace-nowrap">cafe playlist · autoplays on tap</span>
-    <span class="flex items-center gap-1.5 mt-1">
+    <span class="player-progress-wrap flex items-center gap-1.5 mt-1">
       <span id="player-progress" class="player-progress w-24 sm:w-32" role="slider" tabindex="0"
             aria-label="Seek in track" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
             aria-valuetext="0:00 of 0:00"><i id="player-progress-bar"></i></span>
@@ -846,7 +958,7 @@
     </span>
   </span>
   <button id="player-next" class="btn btn-ghost btn-circle player-icon-btn" title="Next track" aria-label="Next track"><i class="ph ph-skip-forward" aria-hidden="true"></i></button>
-  <label class="flex items-center gap-1 text-[11px] opacity-80">
+  <label class="player-volume-wrap flex items-center gap-1 text-[11px] opacity-80">
     <span class="sr-only">Music volume</span><i class="ph ph-speaker-high" aria-hidden="true"></i>
     <input id="player-volume" class="range range-xs w-16 sm:w-20" type="range"
            min="0" max="100" value="55" aria-label="Music volume">
